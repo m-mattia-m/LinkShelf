@@ -4,7 +4,7 @@
 
 - [PNG](./LinkShelf.png)
 - [WebP](./LinkShelf.webp)
-- [SVG](./LinkStack.svg)
+- [SVG](./LinkShelf.svg)
 
 ## OG image
 

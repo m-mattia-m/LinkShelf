@@ -5,7 +5,7 @@ name: PR title
 # (feat -> minor, fix -> patch, "!"/BREAKING CHANGE -> breaking). A title that
 # isn't a Conventional Commit would silently produce no release.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # pull_request_target only reads the PR metadata, nothing from the PR is
+      # The job only reads the PR metadata, nothing from the PR is
       # checked out or executed.
       - uses: amannn/action-semantic-pull-request@v6
         env:
