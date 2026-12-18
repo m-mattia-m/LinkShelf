@@ -36,7 +36,7 @@ as well as with Docker Compose.
 - **Multiple paths per domain:** several shelves under different paths of one custom domain.
 
 ## Demonstration
-c
+
 Try it yourself with the [quick start](#quick-start) or the [cloud version](https://linkshelf.cloud). Watch the video
 below for a quick overview.
 
