@@ -2,9 +2,6 @@
 
 [![CI](https://github.com/m-mattia-m/LinkShelf/actions/workflows/ci.yaml/badge.svg)](https://github.com/m-mattia-m/LinkShelf/actions/workflows/ci.yaml) ![backend coverage](https://raw.githubusercontent.com/m-mattia-m/LinkShelf/refs/heads/badges/.badges/main/coverage.svg) ![frontend coverage](https://raw.githubusercontent.com/m-mattia-m/LinkShelf/refs/heads/badges/.badges/main/coverage-frontend.svg) ![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/m-mattia-m/LinkShelf?filename=backend%2Fgo.mod) ![Release](https://img.shields.io/github/v/release/m-mattia-m/LinkShelf)
 
-
-![LinkShelf demo](./branding/LinkShelf-720p-noZoom.gif)
-
 LinkShelf is an open source, self-hosted Linktree alternative. Collect your links on a page (a *shelf*), style it with a
 theme and share it under your own URL or domain. It runs as a single container and is built to be deployed on Kubernetes
 as well as with Docker Compose.
@@ -36,6 +33,12 @@ as well as with Docker Compose.
 - **Custom branding:** configurable logo and favicon.
 - **Enhanced theming:** finer control over colors, fonts and backgrounds.
 - **Multiple paths per domain:** several shelves under different paths of one custom domain.
+
+## Demonstration
+
+![LinkShelf demo](./branding/LinkShelf-720p-noZoom.gif)
+
+Or try it yourself with the [quick start](#quick-start) or [cloud version](https://linkshelf.cloud).
 
 ## Quick start
 
