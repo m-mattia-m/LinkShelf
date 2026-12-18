@@ -22,6 +22,11 @@
 
 [coolors.co - online view](https://coolors.co/4c9a5b-1d3557-f1e9db)
 
+## Demonstration
+
+- [with zoom](./Linkshelf-720p.gif)
+- [without zoom](./LinkShelf-720p-noZoom.gif)
+
 ## Credits
 
 Logo icon "Link Circle" by [Solar Icons](https://www.svgrepo.com/author/Solar%20Icons/),
