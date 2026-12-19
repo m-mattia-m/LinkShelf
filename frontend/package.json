@@ -55,6 +55,11 @@
     "vue-tsc": "^3.3.14"
   },
   "overrides": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "tar": "^8.1.10",
+    "@intlify/shared": "^11.5.2",
+    "glob": "^14.0.9",
+    "minimatch": "^11.0.19",
+    "ws": "^8.23.0"
   }
 }
