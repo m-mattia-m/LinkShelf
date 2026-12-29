@@ -34,7 +34,7 @@ describe('useShelfStore', () => {
         http.get(`${BASE}/v1/shelves`, () => HttpResponse.json([ShelfToJSON(created)]))
       )
 
-      const result = await store.create({ path: 'shelf-new', title: 'New Shelf', description: '', domain: '', icon: 'i-lucide-book' })
+      const result = await store.create({ path: 'shelf-new', title: 'New Shelf', description: '', domainId: '', icon: 'i-lucide-book' })
 
       expect(result.id).toBe('shelf-new')
       expect(store.shelves).toHaveLength(1)
@@ -53,7 +53,7 @@ describe('useShelfStore', () => {
         http.get(`${BASE}/v1/shelves`, () => HttpResponse.json([ShelfToJSON(updated)]))
       )
 
-      const result = await store.update('shelf-1', { path: 'shelf-1', title: 'Shelf', description: 'Updated', domain: '', icon: 'i-lucide-book' })
+      const result = await store.update('shelf-1', { path: 'shelf-1', title: 'Shelf', description: 'Updated', domainId: '', icon: 'i-lucide-book' })
 
       expect(result.description).toBe('Updated')
       expect(store.shelves).toHaveLength(1)

@@ -9,8 +9,8 @@ Name | Type
 `$schema` | string
 `createdAt` | Date
 `domain` | string
+`domainId` | string
 `ownerId` | string
-`shelfId` | string
 `status` | [ServiceDomainStatus](ServiceDomainStatus.md)
 `updatedAt` | Date
 
@@ -24,8 +24,8 @@ const example = {
   "$schema": null,
   "createdAt": null,
   "domain": null,
+  "domainId": null,
   "ownerId": null,
-  "shelfId": null,
   "status": null,
   "updatedAt": null,
 } satisfies ServiceDomain

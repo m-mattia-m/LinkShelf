@@ -246,18 +246,24 @@ func (s *userServiceImpl) PatchPassword(userId string, u *model.UserRequestBodyO
 }
 
 func (s *userServiceImpl) Delete(u *model.User) error {
-	// The shelves go with the user, so ask before they are gone.
+	// The shelves and domains go with the user, so ask before they are gone.
 	var shelves []model.Shelf
-	if s.Domain != nil && (s.Domain.Events != nil || s.Domain.Storage != nil) {
+	var domains []model.Domain
+	if s.Domain != nil && s.Domain.Storage != nil {
 		shelves, _ = s.Repository.ShelfRepository.ListByUserId(u.Id)
+	}
+	if s.Domain != nil && s.Domain.Events != nil {
+		domains, _ = s.Repository.CustomDomainRepository.ListByUserId(u.Id)
 	}
 
 	if err := s.Repository.UserRepository.Delete(u); err != nil {
 		return err
 	}
 	for _, shelf := range shelves {
-		s.Domain.publishDomainChanged(shelf.Id, shelf.UserId, "", shelf.Domain)
 		s.Domain.deleteFiles(shelf.FaviconFile, shelf.LogoFile)
+	}
+	for _, d := range domains {
+		s.Domain.publishDomainChanged(d.Id, d.UserId, "", d.Name)
 	}
 	return nil
 }

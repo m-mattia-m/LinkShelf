@@ -34,6 +34,12 @@ export interface ServiceDomainStatusBody {
      */
     readonly $schema?: string;
     /**
+     * The domain the controller read. Answers 409 when this domain does not exist with that name anymore.
+     * @type {string}
+     * @memberof ServiceDomainStatusBody
+     */
+    domainId: string;
+    /**
      * Optional free text fallback for reason.
      * @type {string}
      * @memberof ServiceDomainStatusBody
@@ -51,12 +57,6 @@ export interface ServiceDomainStatusBody {
      * @memberof ServiceDomainStatusBody
      */
     records?: Array<DomainRecord> | null;
-    /**
-     * The shelf the controller read the domain from. Answers 409 when that shelf does not have this domain anymore.
-     * @type {string}
-     * @memberof ServiceDomainStatusBody
-     */
-    shelfId: string;
     /**
      * 
      * @type {string}
@@ -81,7 +81,7 @@ export type ServiceDomainStatusBodyStateEnum = typeof ServiceDomainStatusBodySta
  * Check if a given object implements the ServiceDomainStatusBody interface.
  */
 export function instanceOfServiceDomainStatusBody(value: object): value is ServiceDomainStatusBody {
-    if (!('shelfId' in value) || value['shelfId'] === undefined) return false;
+    if (!('domainId' in value) || value['domainId'] === undefined) return false;
     if (!('state' in value) || value['state'] === undefined) return false;
     return true;
 }
@@ -97,10 +97,10 @@ export function ServiceDomainStatusBodyFromJSONTyped(json: any, ignoreDiscrimina
     return {
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
+        'domainId': json['domain_id'],
         'message': json['message'] == null ? undefined : json['message'],
         'reason': json['reason'] == null ? undefined : json['reason'],
         'records': json['records'] == null ? undefined : ((json['records'] as Array<any>).map(DomainRecordFromJSON)),
-        'shelfId': json['shelf_id'],
         'state': json['state'],
     };
 }
@@ -116,10 +116,10 @@ export function ServiceDomainStatusBodyToJSONTyped(value?: Omit<ServiceDomainSta
 
     return {
         
+        'domain_id': value['domainId'],
         'message': value['message'],
         'reason': value['reason'],
         'records': value['records'] == null ? undefined : ((value['records'] as Array<any>).map(DomainRecordToJSON)),
-        'shelf_id': value['shelfId'],
         'state': value['state'],
     };
 }

@@ -85,36 +85,6 @@ func (mr *MockShelfRepositoryMockRecorder) Delete(s any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockShelfRepository)(nil).Delete), s)
 }
 
-// DomainInUse mocks base method.
-func (m *MockShelfRepository) DomainInUse(domain, exceptShelfId string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DomainInUse", domain, exceptShelfId)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// DomainInUse indicates an expected call of DomainInUse.
-func (mr *MockShelfRepositoryMockRecorder) DomainInUse(domain, exceptShelfId any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainInUse", reflect.TypeOf((*MockShelfRepository)(nil).DomainInUse), domain, exceptShelfId)
-}
-
-// DomainReadyInUse mocks base method.
-func (m *MockShelfRepository) DomainReadyInUse(domain, exceptShelfId string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DomainReadyInUse", domain, exceptShelfId)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// DomainReadyInUse indicates an expected call of DomainReadyInUse.
-func (mr *MockShelfRepositoryMockRecorder) DomainReadyInUse(domain, exceptShelfId any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainReadyInUse", reflect.TypeOf((*MockShelfRepository)(nil).DomainReadyInUse), domain, exceptShelfId)
-}
-
 // Get mocks base method.
 func (m *MockShelfRepository) Get(id string) (*model.Shelf, error) {
 	m.ctrl.T.Helper()
@@ -131,18 +101,18 @@ func (mr *MockShelfRepositoryMockRecorder) Get(id any) *gomock.Call {
 }
 
 // GetByDomain mocks base method.
-func (m *MockShelfRepository) GetByDomain(domain string) (*model.Shelf, error) {
+func (m *MockShelfRepository) GetByDomain(domain, path string, readyOnly bool) (*model.Shelf, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByDomain", domain)
+	ret := m.ctrl.Call(m, "GetByDomain", domain, path, readyOnly)
 	ret0, _ := ret[0].(*model.Shelf)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetByDomain indicates an expected call of GetByDomain.
-func (mr *MockShelfRepositoryMockRecorder) GetByDomain(domain any) *gomock.Call {
+func (mr *MockShelfRepositoryMockRecorder) GetByDomain(domain, path, readyOnly any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByDomain", reflect.TypeOf((*MockShelfRepository)(nil).GetByDomain), domain)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByDomain", reflect.TypeOf((*MockShelfRepository)(nil).GetByDomain), domain, path, readyOnly)
 }
 
 // GetByPath mocks base method.
@@ -175,21 +145,6 @@ func (mr *MockShelfRepositoryMockRecorder) GetByUsernameAndPath(username, path a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByUsernameAndPath", reflect.TypeOf((*MockShelfRepository)(nil).GetByUsernameAndPath), username, path)
 }
 
-// GetReadyByDomain mocks base method.
-func (m *MockShelfRepository) GetReadyByDomain(domain string) (*model.Shelf, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetReadyByDomain", domain)
-	ret0, _ := ret[0].(*model.Shelf)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetReadyByDomain indicates an expected call of GetReadyByDomain.
-func (mr *MockShelfRepositoryMockRecorder) GetReadyByDomain(domain any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReadyByDomain", reflect.TypeOf((*MockShelfRepository)(nil).GetReadyByDomain), domain)
-}
-
 // List mocks base method.
 func (m *MockShelfRepository) List() ([]model.Shelf, error) {
 	m.ctrl.T.Helper()
@@ -218,21 +173,6 @@ func (m *MockShelfRepository) ListByUserId(userId string) ([]model.Shelf, error)
 func (mr *MockShelfRepositoryMockRecorder) ListByUserId(userId any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByUserId", reflect.TypeOf((*MockShelfRepository)(nil).ListByUserId), userId)
-}
-
-// ListDomains mocks base method.
-func (m *MockShelfRepository) ListDomains(afterId string, limit int) ([]model.Shelf, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListDomains", afterId, limit)
-	ret0, _ := ret[0].([]model.Shelf)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListDomains indicates an expected call of ListDomains.
-func (mr *MockShelfRepositoryMockRecorder) ListDomains(afterId, limit any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListDomains", reflect.TypeOf((*MockShelfRepository)(nil).ListDomains), afterId, limit)
 }
 
 // ListPathCollisions mocks base method.
@@ -280,19 +220,19 @@ func (mr *MockShelfRepositoryMockRecorder) PathInUseByUser(userId, path, exceptS
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PathInUseByUser", reflect.TypeOf((*MockShelfRepository)(nil).PathInUseByUser), userId, path, exceptShelfId)
 }
 
-// SetDomainStatus mocks base method.
-func (m *MockShelfRepository) SetDomainStatus(shelfId, domain string, status model.DomainStatus, now int64) (bool, error) {
+// PathInUseOnDomain mocks base method.
+func (m *MockShelfRepository) PathInUseOnDomain(domainId, path, exceptShelfId string) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SetDomainStatus", shelfId, domain, status, now)
+	ret := m.ctrl.Call(m, "PathInUseOnDomain", domainId, path, exceptShelfId)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// SetDomainStatus indicates an expected call of SetDomainStatus.
-func (mr *MockShelfRepositoryMockRecorder) SetDomainStatus(shelfId, domain, status, now any) *gomock.Call {
+// PathInUseOnDomain indicates an expected call of PathInUseOnDomain.
+func (mr *MockShelfRepositoryMockRecorder) PathInUseOnDomain(domainId, path, exceptShelfId any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetDomainStatus", reflect.TypeOf((*MockShelfRepository)(nil).SetDomainStatus), shelfId, domain, status, now)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PathInUseOnDomain", reflect.TypeOf((*MockShelfRepository)(nil).PathInUseOnDomain), domainId, path, exceptShelfId)
 }
 
 // SetImage mocks base method.

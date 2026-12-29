@@ -2,7 +2,7 @@
 import type { Link, PublicShelf, Section } from '~~/api'
 
 const props = defineProps<{
-  // Lookup by path, or by domain for domain shelves.
+  // On a domain the path is optional: without one, the shelf on its root is shown.
   path?: string
   // Set for /<username>/<path> URLs (app.userBasedPaths), absent for /<path>.
   username?: string
@@ -55,7 +55,9 @@ async function load() {
   try {
     const api = useApi()
     const resolvedShelf = props.domain
-      ? await api.shelf.getPublicShelfByDomain({ domain: props.domain })
+      ? props.path
+        ? await api.shelf.getPublicShelfByDomainAndPath({ domain: props.domain, path: props.path })
+        : await api.shelf.getPublicShelfByDomain({ domain: props.domain })
       : props.username
         ? await api.shelf.getPublicShelfByUsernameAndPath({ username: props.username, path: props.path ?? '' })
         : await api.shelf.getPublicShelfByPath({ path: props.path ?? '' })

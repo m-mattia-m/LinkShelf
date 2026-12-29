@@ -32,7 +32,7 @@ const form = reactive({
 const confirmOpen = ref(false)
 const pendingProfile = ref<Schema | null>(null)
 const affectedShelves = computed(() =>
-  shelfStore.shelves.filter(shelf => shelf.userId === user.value?.id && shelf.path).length
+  shelfStore.shelves.filter(shelf => shelf.userId === user.value?.id && shelf.path && !shelf.domain).length
 )
 
 onMounted(async () => {

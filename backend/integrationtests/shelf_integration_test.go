@@ -22,7 +22,6 @@ func Test_API_Shelf_Create(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "shelf-title-creation",
 		Path:        "shelf-title-creation",
-		Domain:      "",
 		Description: "A shelf created during API integration tests",
 		ThemeId:     "",
 		Icon:        "",
@@ -64,7 +63,6 @@ func Test_API_Shelf_Update(t *testing.T) {
 			Description: "A shelf created during API integration tests",
 			Icon:        "",
 		},
-		Domain:  "",
 		ThemeId: "",
 	})
 	require.NoError(t, err)
@@ -72,7 +70,6 @@ func Test_API_Shelf_Update(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "shelf-title-updated",
 		Path:        "shelf-title-updated",
-		Domain:      "",
 		Description: "A shelf updated during API integration tests",
 		ThemeId:     "",
 		Icon:        "",
@@ -120,7 +117,6 @@ func Test_API_Shelf_Delete(t *testing.T) {
 			Description: "A shelf created during API integration tests",
 			Icon:        "",
 		},
-		Domain:  "",
 		ThemeId: "",
 	})
 	require.NoError(t, err)
@@ -153,7 +149,6 @@ func Test_API_Shelf_Get(t *testing.T) {
 			Description: "A shelf created during API integration tests",
 			Icon:        "",
 		},
-		Domain:  "",
 		ThemeId: "",
 	})
 	require.NoError(t, err)
@@ -195,7 +190,6 @@ func Test_API_Shelf_Create_DuplicatePath_Conflict(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "shelf-title-duplicate-path",
 		Path:        "shelf-duplicate-path",
-		Domain:      "",
 		Description: "A shelf created during API integration tests",
 		ThemeId:     "",
 		Icon:        "",
@@ -239,7 +233,6 @@ func Test_API_Shelf_Create_MissingTitle_Validation(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "",
 		Path:        "shelf-missing-title",
-		Domain:      "",
 		Description: "A shelf created during API integration tests",
 		ThemeId:     "",
 		Icon:        "",
@@ -268,7 +261,6 @@ func Test_API_Shelf_Create_InvalidPath_Validation(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "shelf-invalid-path",
 		Path:        "not a valid path!",
-		Domain:      "",
 		Description: "A shelf created during API integration tests",
 		ThemeId:     "",
 		Icon:        "",
@@ -297,7 +289,6 @@ func Test_API_Shelf_GetPublicByPath_Success(t *testing.T) {
 	request := model.ShelfBase{
 		Title:       "shelf-public-path",
 		Path:        "Shelf-Public-Path",
-		Domain:      "",
 		Description: "A public shelf description",
 		ThemeId:     "",
 		Icon:        "i-lucide-book-open",
@@ -389,160 +380,145 @@ func createShelfRequest(t *testing.T, token string, shelf model.ShelfBase) *http
 	)
 }
 
-func Test_API_Shelf_Domain_CreateAndPublicLookup(t *testing.T) {
-	_, token := createTestUser(t)
+// addDomain posts a domain; the caller reads and closes the response.
+func addDomain(t *testing.T, token, name string) *http.Response {
+	t.Helper()
+	return doAuthedRequest(t, http.MethodPost, "/v1/domains", strings.NewReader(ObjectToJSON(model.DomainBase{Name: name})), token)
+}
+
+func createDomain(t *testing.T, token, name string) model.Domain {
+	t.Helper()
+	resp := addDomain(t, token, name)
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resp.StatusCode, string(raw))
+	var created model.Domain
+	require.NoError(t, json.Unmarshal(raw, &created))
+	return created
+}
+
+func publicStatus(t *testing.T, path string) int {
+	t.Helper()
+	resp := doRequest(t, http.MethodGet, path, nil)
+	defer resp.Body.Close()
+	return resp.StatusCode
+}
+
+func Test_API_Domain_AddAndList(t *testing.T) {
+	userId, token := createTestUser(t)
+	_, otherToken := createTestUser(t)
 	suffix := uniqueSuffix()
 
-	// A domain shelf has no path, and the domain is stored normalized.
-	resp := createShelfRequest(t, token, model.ShelfBase{
-		Title:       "shelf-domain",
-		Domain:      "  Profile-" + suffix + ".Example.com:9443/ ",
-		Description: "Served on a host of its own",
-	})
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	created := createDomain(t, token, "  Profile-"+suffix+".Example.com:9443/ ")
+	require.Equal(t, "profile-"+suffix+".example.com:9443", created.Name)
+	require.Equal(t, userId, created.UserId)
 
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	var created model.Shelf
-	require.NoError(t, json.Unmarshal(body, &created))
-	require.Equal(t, "profile-"+suffix+".example.com:9443", created.Domain)
-	require.Empty(t, created.Path)
-
-	// The lookup accepts any spelling of the domain and returns only public fields.
-	lookup := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/Profile-"+suffix+".example.com%3A9443", nil)
-	defer lookup.Body.Close()
-	require.Equal(t, http.StatusOK, lookup.StatusCode)
-
-	lookupBody, err := io.ReadAll(lookup.Body)
-	require.NoError(t, err)
-	var publicShelf model.PublicShelf
-	require.NoError(t, json.Unmarshal(lookupBody, &publicShelf))
-	require.Equal(t, created.Id, publicShelf.Id)
-	require.Equal(t, "shelf-domain", publicShelf.Title)
-	require.NotContains(t, string(lookupBody), "userId")
-	require.NotContains(t, string(lookupBody), `"domain"`)
-
-	// Another port is another site.
-	other := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/profile-"+suffix+".example.com", nil)
-	defer other.Body.Close()
-	require.Equal(t, http.StatusNotFound, other.StatusCode)
-}
-
-func Test_API_Shelf_Domain_DefaultPortIsStripped(t *testing.T) {
-	_, token := createTestUser(t)
-	domain := "port-" + uniqueSuffix() + ".example.com"
-
-	resp := createShelfRequest(t, token, model.ShelfBase{Title: "shelf-default-port", Domain: domain + ":443"})
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-	lookup := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/"+domain, nil)
-	defer lookup.Body.Close()
-	require.Equal(t, http.StatusOK, lookup.StatusCode)
-}
-
-func Test_API_Shelf_Domain_DuplicateIsConflict_CaseInsensitive(t *testing.T) {
-	_, token := createTestUser(t)
-	_, otherToken := createTestUser(t)
-	domain := "dup-" + uniqueSuffix() + ".example.com"
-
-	first := createShelfRequest(t, token, model.ShelfBase{Title: "shelf-domain-first", Domain: domain})
-	defer first.Body.Close()
-	require.Equal(t, http.StatusCreated, first.StatusCode)
-
-	second := createShelfRequest(t, otherToken, model.ShelfBase{Title: "shelf-domain-second", Domain: strings.ToUpper(domain) + "."})
-	defer second.Body.Close()
-	require.Equal(t, http.StatusConflict, second.StatusCode)
-}
-
-func Test_API_Shelf_Domain_RejectsWhatIsNotADomain(t *testing.T) {
-	_, token := createTestUser(t)
+	taken := addDomain(t, otherToken, strings.ToUpper(created.Name))
+	defer taken.Body.Close()
+	require.Equal(t, http.StatusConflict, taken.StatusCode, "a domain belongs to one account")
 
 	for _, bad := range []string{"localhost", "1.2.3.4", "*.example.com", "https://profile.example.com", "profile.example.com/path", "profile.example.com:99999", "profile_x.example.com"} {
-		resp := createShelfRequest(t, token, model.ShelfBase{Title: "shelf-bad-domain", Domain: bad})
+		resp := addDomain(t, token, bad)
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode, bad)
 		resp.Body.Close()
 	}
-}
 
-func Test_API_Shelf_Domain_ExactlyOneOfPathAndDomain(t *testing.T) {
-	_, token := createTestUser(t)
-
-	both := createShelfRequest(t, token, model.ShelfBase{Title: "shelf-both", Path: "shelf-both-" + uniqueSuffix(), Domain: "both-" + uniqueSuffix() + ".example.com"})
-	defer both.Body.Close()
-	require.Equal(t, http.StatusBadRequest, both.StatusCode)
-
-	neither := createShelfRequest(t, token, model.ShelfBase{Title: "shelf-neither"})
-	defer neither.Body.Close()
-	require.Equal(t, http.StatusBadRequest, neither.StatusCode)
-}
-
-func Test_API_Shelf_Domain_SwitchBetweenPathAndDomain(t *testing.T) {
-	userId, token := createTestUser(t)
-	suffix := uniqueSuffix()
-
-	shelfId, err := TestService.ShelfService.Create(userId, &model.Shelf{
-		PublicShelf: model.PublicShelf{Title: "shelf-switch", Path: "shelf-switch-" + suffix},
-	})
+	list := doAuthedRequest(t, http.MethodGet, "/v1/domains", nil, otherToken)
+	defer list.Body.Close()
+	raw, err := io.ReadAll(list.Body)
 	require.NoError(t, err)
+	require.NotContains(t, string(raw), created.Name, "others don't see it")
 
-	update := func(shelf model.ShelfBase) *http.Response {
-		return doAuthedRequest(t, http.MethodPut, fmt.Sprintf("/v1/shelves/%s", shelfId), strings.NewReader(ObjectToJSON(shelf)), token)
+	require.Equal(t, http.StatusOK, publicStatus(t, "/v1/domains/by-name/"+created.Name))
+	require.Equal(t, http.StatusNotFound, publicStatus(t, "/v1/domains/by-name/profile-"+suffix+".example.com"), "another port is another site")
+}
+
+func Test_API_Domain_SeveralShelvesAndOneRoot(t *testing.T) {
+	userId, token := createTestUser(t)
+	_, otherToken := createTestUser(t)
+	suffix := uniqueSuffix()
+	domain := createDomain(t, token, "multi-"+suffix+".example.com")
+
+	create := func(token string, shelf model.ShelfBase) (int, model.Shelf) {
+		resp := createShelfRequest(t, token, shelf)
+		defer resp.Body.Close()
+		var created model.Shelf
+		raw, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		_ = json.Unmarshal(raw, &created)
+		return resp.StatusCode, created
 	}
 
-	// Path -> domain: the path has to be cleared in the same request.
-	toDomain := update(model.ShelfBase{Title: "shelf-switch", Domain: "switch-" + suffix + ".example.com"})
-	defer toDomain.Body.Close()
-	require.Equal(t, http.StatusOK, toDomain.StatusCode)
+	status, root := create(token, model.ShelfBase{Title: "root", DomainId: domain.Id})
+	require.Equal(t, http.StatusCreated, status)
+	require.Equal(t, domain.Name, root.Domain)
+	require.Empty(t, root.Path)
 
-	byPath := doRequest(t, http.MethodGet, "/v1/shelves/by-path/shelf-switch-"+suffix, nil)
-	defer byPath.Body.Close()
-	require.Equal(t, http.StatusNotFound, byPath.StatusCode, "the old path no longer resolves")
+	status, music := create(token, model.ShelfBase{Title: "music", DomainId: domain.Id, Path: "Music"})
+	require.Equal(t, http.StatusCreated, status)
 
-	byDomain := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/switch-"+suffix+".example.com", nil)
-	defer byDomain.Body.Close()
-	require.Equal(t, http.StatusOK, byDomain.StatusCode)
+	status, _ = create(token, model.ShelfBase{Title: "second root", DomainId: domain.Id})
+	require.Equal(t, http.StatusConflict, status, "only one shelf is the root")
+	status, _ = create(token, model.ShelfBase{Title: "same path", DomainId: domain.Id, Path: "music"})
+	require.Equal(t, http.StatusConflict, status)
+	status, _ = create(token, model.ShelfBase{Title: "reserved", DomainId: domain.Id, Path: "about"})
+	require.Equal(t, http.StatusBadRequest, status)
+	status, _ = create(otherToken, model.ShelfBase{Title: "not mine", DomainId: domain.Id, Path: "x"})
+	require.Equal(t, http.StatusBadRequest, status)
+	status, _ = create(token, model.ShelfBase{Title: "nowhere"})
+	require.Equal(t, http.StatusBadRequest, status)
 
-	// Keeping both is refused.
-	keepBoth := update(model.ShelfBase{Title: "shelf-switch", Path: "shelf-switch-" + suffix, Domain: "switch-" + suffix + ".example.com"})
-	defer keepBoth.Body.Close()
-	require.Equal(t, http.StatusBadRequest, keepBoth.StatusCode)
+	// The same path is still free on the instance, and the other way round.
+	status, instance := create(token, model.ShelfBase{Title: "instance", Path: "music-" + suffix})
+	require.Equal(t, http.StatusCreated, status)
+	status, _ = create(token, model.ShelfBase{Title: "on domain", DomainId: domain.Id, Path: "music-" + suffix})
+	require.Equal(t, http.StatusCreated, status)
 
-	// Domain -> path again frees the domain.
-	toPath := update(model.ShelfBase{Title: "shelf-switch", Path: "shelf-switch-" + suffix})
-	defer toPath.Body.Close()
-	require.Equal(t, http.StatusOK, toPath.StatusCode)
-
-	freed := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/switch-"+suffix+".example.com", nil)
-	defer freed.Body.Close()
-	require.Equal(t, http.StatusNotFound, freed.StatusCode)
-}
-
-func Test_API_Shelf_Domain_UpdateDuplicateIsConflict(t *testing.T) {
-	userId, token := createTestUser(t)
-	suffix := uniqueSuffix()
-
-	_, err := TestService.ShelfService.Create(userId, &model.Shelf{
-		PublicShelf: model.PublicShelf{Title: "shelf-holder"},
-		Domain:      "holder-" + suffix + ".example.com",
-	})
+	lookup := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/"+domain.Name+"/music", nil)
+	defer lookup.Body.Close()
+	require.Equal(t, http.StatusOK, lookup.StatusCode)
+	raw, err := io.ReadAll(lookup.Body)
 	require.NoError(t, err)
-	shelfId, err := TestService.ShelfService.Create(userId, &model.Shelf{
-		PublicShelf: model.PublicShelf{Title: "shelf-wants", Path: "shelf-wants-" + suffix},
-	})
-	require.NoError(t, err)
+	var public model.PublicShelf
+	require.NoError(t, json.Unmarshal(raw, &public))
+	require.Equal(t, music.Id, public.Id)
+	require.NotContains(t, string(raw), "userId")
+	require.Equal(t, http.StatusOK, publicStatus(t, "/v1/shelves/by-domain/"+domain.Name))
+	require.Equal(t, http.StatusNotFound, publicStatus(t, "/v1/shelves/by-path/music"), "a domain path is not an instance path")
+	require.Equal(t, http.StatusOK, publicStatus(t, "/v1/shelves/by-path/"+instance.Path))
 
-	resp := doAuthedRequest(t, http.MethodPut, fmt.Sprintf("/v1/shelves/%s", shelfId),
-		strings.NewReader(ObjectToJSON(model.ShelfBase{Title: "shelf-wants", Domain: "holder-" + suffix + ".example.com"})), token)
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusConflict, resp.StatusCode)
-}
-
-func Test_API_Shelf_Domain_LookupOfUnknownOrInvalidHost(t *testing.T) {
-	for _, host := range []string{"unknown-" + uniqueSuffix() + ".example.com", "localhost", "1.2.3.4"} {
-		resp := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/"+host, nil)
-		require.Equal(t, http.StatusNotFound, resp.StatusCode, host)
-		resp.Body.Close()
+	// A used domain can't be deleted.
+	del := func() int {
+		resp := doAuthedRequest(t, http.MethodDelete, "/v1/domains/"+domain.Id, nil, token)
+		defer resp.Body.Close()
+		return resp.StatusCode
 	}
+	require.Equal(t, http.StatusConflict, del())
+
+	// Moving every shelf off it, or deleting them, frees it.
+	shelves, err := TestService.ShelfService.List(userId, false)
+	require.NoError(t, err)
+	for _, shelf := range shelves {
+		if shelf.DomainId == domain.Id {
+			resp := doAuthedRequest(t, http.MethodPut, "/v1/shelves/"+shelf.Id,
+				strings.NewReader(ObjectToJSON(model.ShelfBase{Title: shelf.Title, Path: "moved-" + shelf.Id})), token)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			resp.Body.Close()
+		}
+	}
+	require.Equal(t, http.StatusNoContent, del())
+	require.Equal(t, http.StatusNotFound, publicStatus(t, "/v1/domains/by-name/"+domain.Name))
+}
+
+func Test_API_Domain_DeletingTheAccountRemovesEverything(t *testing.T) {
+	userId, token := createTestUser(t)
+	domain := createDomain(t, token, "gone-"+uniqueSuffix()+".example.com")
+	shelf := createShelfRequest(t, token, model.ShelfBase{Title: "root", DomainId: domain.Id})
+	shelf.Body.Close()
+	require.Equal(t, http.StatusCreated, shelf.StatusCode)
+
+	require.NoError(t, TestService.UserService.Delete(&model.User{Id: userId}))
+
+	require.Equal(t, http.StatusNotFound, publicStatus(t, "/v1/domains/by-name/"+domain.Name))
 }

@@ -132,7 +132,7 @@ webhooks:
   enabled: false
   # - url: https://example.com/hooks/linkshelf
   #   secret: ${WEBHOOKS_EXAMPLE_SECRET}   # read from the environment, at least 32 bytes
-  #   events: ["shelf.domain.changed"]     # or ["*"]
+  #   events: ["domain.changed"]     # or ["*"]
   endpoints: []
 smtp:
   # Defaults to the Mailpit dev container.

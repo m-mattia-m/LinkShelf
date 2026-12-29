@@ -47,6 +47,11 @@ export interface GetPublicShelfByDomainRequest {
     domain: string;
 }
 
+export interface GetPublicShelfByDomainAndPathRequest {
+    domain: string;
+    path: string;
+}
+
 export interface GetPublicShelfByPathRequest {
     path: string;
 }
@@ -225,7 +230,7 @@ export class ShelfApi extends runtime.BaseAPI {
     }
 
     /**
-     * Get the public-safe view of the shelf that is served on a domain of its own, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Used to render that shelf when the frontend is reached on the domain, and requires no authentication. Unlike the lookups by path it doesn\'t depend on app.userBasedPaths.
+     * Get the public-safe view of the shelf on the root of a domain, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Requires no authentication.
      * Get public shelf by domain
      */
     async getPublicShelfByDomainRaw(requestParameters: GetPublicShelfByDomainRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PublicShelf>> {
@@ -255,11 +260,58 @@ export class ShelfApi extends runtime.BaseAPI {
     }
 
     /**
-     * Get the public-safe view of the shelf that is served on a domain of its own, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Used to render that shelf when the frontend is reached on the domain, and requires no authentication. Unlike the lookups by path it doesn\'t depend on app.userBasedPaths.
+     * Get the public-safe view of the shelf on the root of a domain, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Requires no authentication.
      * Get public shelf by domain
      */
     async getPublicShelfByDomain(requestParameters: GetPublicShelfByDomainRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PublicShelf> {
         const response = await this.getPublicShelfByDomainRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Get the public-safe view of the shelf under a path of a domain, for example profile.example.com/music. Requires no authentication.
+     * Get public shelf by domain and path
+     */
+    async getPublicShelfByDomainAndPathRaw(requestParameters: GetPublicShelfByDomainAndPathRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PublicShelf>> {
+        if (requestParameters['domain'] == null) {
+            throw new runtime.RequiredError(
+                'domain',
+                'Required parameter "domain" was null or undefined when calling getPublicShelfByDomainAndPath().'
+            );
+        }
+
+        if (requestParameters['path'] == null) {
+            throw new runtime.RequiredError(
+                'path',
+                'Required parameter "path" was null or undefined when calling getPublicShelfByDomainAndPath().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/v1/shelves/by-domain/{domain}/{path}`;
+        urlPath = urlPath.replace(`{${"domain"}}`, encodeURIComponent(String(requestParameters['domain'])));
+        urlPath = urlPath.replace(`{${"path"}}`, encodeURIComponent(String(requestParameters['path'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => PublicShelfFromJSON(jsonValue));
+    }
+
+    /**
+     * Get the public-safe view of the shelf under a path of a domain, for example profile.example.com/music. Requires no authentication.
+     * Get public shelf by domain and path
+     */
+    async getPublicShelfByDomainAndPath(requestParameters: GetPublicShelfByDomainAndPathRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PublicShelf> {
+        const response = await this.getPublicShelfByDomainAndPathRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

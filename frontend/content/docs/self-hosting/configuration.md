@@ -22,8 +22,8 @@ app:
   frontendUrl: "http://localhost:3000"
   # Other full http(s) origins the instance is also reachable on, besides
   # frontendUrl (e.g. a second domain pointed at the same frontend). Allowed
-  # by the strictOrigins check, and reserved so no shelf can use them as its
-  # custom domain. A shelf's own domain doesn't belong here, that is handled
+  # by the strictOrigins check, and reserved so no account can add them as a
+  # custom domain. An account's own domain doesn't belong here, that is handled
   # automatically.
   additionalOrigins: []
   # When true, a shelf's public URL is /<username>/<path>, so two users can
@@ -34,8 +34,8 @@ app:
   userBasedPaths: false
   # When true, the API only accepts what belongs to this instance:
   #   - browsers may call it only from the origin of frontendUrl, one of
-  #     additionalOrigins, or from the domain of a shelf that has one (so a
-  #     shelf served on its own domain can still load its content). Requests
+  #     additionalOrigins, or from a served custom domain (so a shelf
+  #     on such a domain can still load its content). Requests
   #     without an Origin header, such as the frontend's server-side calls or
   #     curl, are not affected.
   #   - it only answers requests whose Host is server.host (plus server.port
@@ -256,8 +256,8 @@ By default the API accepts calls from any website. Set `app.strictOrigins` to `t
 (`APP_STRICTORIGINS=true`) to lock it to your instance:
 
 - **Browsers.** A page may only call the API if it was loaded from `app.frontendUrl`, one of `app.additionalOrigins`, or
-  from the domain of a shelf (see [Custom domains](/docs/self-hosting/custom-domains)). Any other website gets a `403`.
-  A `http://` shelf domain is only accepted when `frontendUrl` itself starts with `http://`; `additionalOrigins` are
+  from a served custom domain (see [Custom domains](/docs/self-hosting/custom-domains)). Any other website gets a `403`.
+  A `http://` custom domain is only accepted when `frontendUrl` itself starts with `http://`; `additionalOrigins` are
   each checked with their own scheme instead. A domain that was just added or removed takes up to a minute to count.
 - **Host.** The API only answers requests addressed to `server.host`. Anything else gets a `421 Misdirected Request`
   without a body. `server.port` is only compared when `domain.openapi.usePort` is `true`, because behind a proxy the
@@ -288,9 +288,9 @@ app:
 ```
 
 These domains are allowed by the `app.strictOrigins` CORS check, and like `app.frontendUrl` and `server.host` they are
-reserved: no shelf can use them as its custom domain, so `/` on them always stays the app's own start page. Getting the
-traffic there takes the same steps as a [shelf's
-custom domain](/docs/self-hosting/custom-domains#set-it-up). In the Helm chart, add the domain to `ingress.extraHosts`
+reserved: no account can add them as a custom domain, so `/` on them always stays the app's own start page. Getting the
+traffic there takes the same steps as a
+[custom domain](/docs/self-hosting/custom-domains#set-it-up). In the Helm chart, add the domain to `ingress.extraHosts`
 and `ingress.tls`, and set `APP_ADDITIONALORIGINS` in `env`.
 
 ## Sidebar links

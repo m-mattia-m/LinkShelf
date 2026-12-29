@@ -20,6 +20,7 @@ type MockService struct {
 
 	UserService              *mocks.MockUserService
 	ShelfService             *mocks.MockShelfService
+	CustomDomainService      *mocks.MockCustomDomainService
 	SectionService           *mocks.MockSectionService
 	LinkService              *mocks.MockLinkService
 	ThemeService             *mocks.MockThemeService
@@ -36,6 +37,7 @@ func NewMockDomainService(t *testing.T) *MockService {
 
 	userService := mocks.NewMockUserService(ctrl)
 	shelfService := mocks.NewMockShelfService(ctrl)
+	customDomainService := mocks.NewMockCustomDomainService(ctrl)
 	sectionService := mocks.NewMockSectionService(ctrl)
 	linkService := mocks.NewMockLinkService(ctrl)
 	themeService := mocks.NewMockThemeService(ctrl)
@@ -47,6 +49,7 @@ func NewMockDomainService(t *testing.T) *MockService {
 	domainService := &domain.Service{
 		UserService:              userService,
 		ShelfService:             shelfService,
+		CustomDomainService:      customDomainService,
 		SectionService:           sectionService,
 		LinkService:              linkService,
 		ThemeService:             themeService,
@@ -61,6 +64,7 @@ func NewMockDomainService(t *testing.T) *MockService {
 		Service:                  domainService,
 		UserService:              userService,
 		ShelfService:             shelfService,
+		CustomDomainService:      customDomainService,
 		SectionService:           sectionService,
 		LinkService:              linkService,
 		ThemeService:             themeService,

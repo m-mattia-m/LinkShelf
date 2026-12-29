@@ -36,10 +36,10 @@ func etagMatches(header, etag string) bool {
 	return false
 }
 
-// ListServiceDomains is the spec an external controller reconciles: every shelf domain.
+// ListServiceDomains is the spec an external controller reconciles: every domain of every account.
 func ListServiceDomains(svc *domain.Service) func(c context.Context, input *model.ServiceDomainListFilter) (*model.ServiceDomainListResponse, error) {
 	return func(c context.Context, input *model.ServiceDomainListFilter) (*model.ServiceDomainListResponse, error) {
-		items, next, err := svc.ShelfService.ListDomains(input.Cursor, input.Limit)
+		items, next, err := svc.CustomDomainService.ListService(input.Cursor, input.Limit)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to list domains", err)
 		}
@@ -70,7 +70,7 @@ func SetServiceDomainStatus(svc *domain.Service) func(c context.Context, input *
 			Records: input.Body.Records,
 		}
 
-		item, err := svc.ShelfService.SetDomainStatus(input.Domain, input.Body.ShelfId, status)
+		item, err := svc.CustomDomainService.SetStatus(input.Domain, input.Body.DomainId, status)
 		if err != nil {
 			switch {
 			case errors.Is(err, domain.ErrConflict):
@@ -82,7 +82,7 @@ func SetServiceDomainStatus(svc *domain.Service) func(c context.Context, input *
 		}
 
 		zap.L().Info("service token set a domain status",
-			zap.String("domain", item.Domain), zap.String("shelf_id", item.ShelfId), zap.String("state", item.Status.State), zap.String("reason", item.Status.Reason))
+			zap.String("domain", item.Domain), zap.String("domain_id", item.DomainId), zap.String("state", item.Status.State), zap.String("reason", item.Status.Reason))
 		return &model.ServiceDomainResponse{Body: *item}, nil
 	}
 }

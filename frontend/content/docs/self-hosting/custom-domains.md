@@ -1,23 +1,29 @@
 ---
 title: Custom domains
-description: "Serve a LinkShelf shelf on a domain of its own, such as profile.example.com, and the rules that apply."
+description: "Add your own domains to your account, put LinkShelf shelves on them, and the rules that apply."
 order: 7
 ---
 
-A shelf can be served on a domain of its own. If LinkShelf runs at `linkshelf.example.com` and a shelf has the domain
-`profile.example.com`, then `https://profile.example.com` shows that shelf, without a path in the URL.
+You can add your own domains to your account and put shelves on them. If LinkShelf runs at `linkshelf.example.com`
+and you added `profile.example.com`, one shelf can sit on the **root** of it, at `https://profile.example.com`, and any
+number of others under paths, such as `https://profile.example.com/music`.
 
-This works the same on an instance with and without [user-based paths](/docs/self-hosting/configuration#user-based-paths).
+This is optional: a shelf also works through a path on the instance, without any domain. It works the same on an instance
+with and without [user-based paths](/docs/self-hosting/configuration#user-based-paths), and a URL on your domain never
+contains a username.
 
-This page is about a domain for one shelf. To make the *instance itself* reachable on more than one domain, see
+This page is about domains for shelves. To make the *instance itself* reachable on more than one domain, see
 [Reachable on more than one domain](/docs/self-hosting/configuration#reachable-on-more-than-one-domain) instead.
 
 ## The rules
 
-- A shelf is reached through **either a path or a domain**, never both. In the shelf form, the tab that is open when
-  you save decides which one is kept, and the other one is cleared.
-- A domain belongs to one shelf, and a shelf has one domain. Two shelves can't share a domain, even on different
-  accounts.
+- A domain belongs to one account. It can't be added to a second one (with
+  [`requireReady`](/docs/self-hosting/automating-custom-domains#requireready) several accounts can claim it, and only the
+  one who proves it is served).
+- A shelf sits either on the instance or on one domain of its owner. On a domain its path is optional.
+- Only **one** shelf can be on the root of a domain. Paths are unique per domain, regardless of upper and lower case.
+- Words like `app`, `auth` or `docs` can't be used as a path on a domain, because they are pages of LinkShelf itself.
+- A domain can only be deleted once no shelf uses it.
 - It has to be a proper domain name: at least two labels like `profile.example.com`, letters, numbers and hyphens, and a
   top-level domain made of letters. IP addresses, `localhost`, wildcards, and anything with `https://` or a path are
   rejected.
@@ -26,10 +32,10 @@ This page is about a domain for one shelf. To make the *instance itself* reachab
   `profile.example.com` are two different domains.
 - LinkShelf tidies the input: it trims it, lowercases it and removes a trailing dot or slash. `Profile.Example.com./`
   is saved as `profile.example.com`.
-- A shelf can't use the address of LinkShelf itself, that is the host of `app.frontendUrl` and `server.host`.
+- The address of LinkShelf itself, that is the host of `app.frontendUrl` and `server.host`, can't be added.
 
-On such a domain only `/` shows the shelf. Every other page on that host, like `/app` or `/docs`, still works as usual,
-but the visitors of a shelf never need them.
+On such a domain `/` shows the shelf on the root, and `/<path>` the shelf with that path. Without a shelf on the root,
+`/` shows "not found".
 
 ## Set it up
 
@@ -41,17 +47,18 @@ three steps for each domain:
 2. **Routing.** Send the domain to the frontend, port `3000` of the image, not to the backend.
 3. **TLS.** Get a certificate for the domain. LinkShelf always shows `https://` in front of a domain.
 
-Then open the shelf in LinkShelf, choose the **Domain** tab, and enter the domain. The shelf's "Open" button now goes to
-it. A domain that was just added or removed can take up to a minute to take effect.
+Then add the domain under **Domains** in LinkShelf, open a shelf and choose it in the **Domain** field. Leave the path
+empty to put the shelf on the root. The shelf's "Open" button now goes there. A domain that was just added or removed can
+take up to a minute to take effect.
 
 ### The Host header has to arrive unchanged
 
-LinkShelf recognizes a shelf by the address the visitor typed. It reads the `X-Forwarded-Host` header, and the `Host`
+LinkShelf recognizes a domain by the address the visitor typed. It reads the `X-Forwarded-Host` header, and the `Host`
 header when there is none.
 
 **Your reverse proxy or load balancer must pass one of them on, with the original domain, and must not overwrite it.**
 A proxy that replaces `Host` with its own address, for example `localhost:3000` or a service name, makes every domain
-look like your normal LinkShelf address. Shelves then still work through their path, but never through their domain.
+look like your normal LinkShelf address, so shelves are never found on their domain.
 
 For nginx this means:
 
@@ -77,11 +84,11 @@ connect a controller as described in [Automating custom domains](/docs/self-host
 
 ## Locking the API to your instance
 
-With `app.strictOrigins` the API only accepts browsers that come from your frontend or from the domain of a shelf, and
+With `app.strictOrigins` the API only accepts browsers that come from your frontend or from a served domain, and
 only answers requests addressed to `server.host`. Domains are picked up automatically, there is nothing to list. See
 [Strict origins](/docs/self-hosting/configuration#strict-origins).
 
 ## Trying it on your machine
 
 Most browsers (Chrome, Firefox and Edge) resolve every `*.localhost` name to your own computer, so no DNS is needed. Start LinkShelf with the frontend
-on port 3000, create a shelf with the domain `profile.localhost:3000` and open `http://profile.localhost:3000`.
+on port 3000, add the domain `profile.localhost:3000`, put a shelf on it and open `http://profile.localhost:3000`.

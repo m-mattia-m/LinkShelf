@@ -13,7 +13,8 @@ const userBasedPaths = computed(() => websiteSettings.value?.userBasedPaths ?? f
 
 // Shown when a path shelf's URL changed shape; a reserved path is reported first.
 const state = computed<'nowUserBased' | 'noLongerUserBased' | 'reserved' | null>(() => {
-  if (!props.shelf.path) return null
+  // A path on a custom domain does not depend on this setting.
+  if (!props.shelf.path || props.shelf.domain) return null
   if (!userBasedPaths.value && isRouteReservedPath(props.shelf.path)) return 'reserved'
   // Older backends don't send the creation mode.
   if (typeof props.shelf.createdWithUserBasedPaths !== 'boolean') return null

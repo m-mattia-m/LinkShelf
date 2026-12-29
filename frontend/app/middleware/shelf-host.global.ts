@@ -22,7 +22,7 @@ async function resolveShelfHostInBrowser(): Promise<string | null> {
   if (domain === '' || validateShelfDomain(domain) !== null) return null
 
   try {
-    await useApi().shelf.getPublicShelfByDomain({ domain })
+    await useApi().domain.getServedDomain({ domain })
     return domain
   } catch {
     return null

@@ -254,7 +254,7 @@ func Test_Router_StrictOrigins_HostGuard(t *testing.T) {
 	svc := NewMockDomainService(t)
 	defer svc.Ctrl.Finish()
 	svc.ShelfService.EXPECT().
-		GetByDomain("profile.example.com").
+		GetByDomain("profile.example.com", "").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "shelf-1"}}, nil).
 		AnyTimes()
 	router := strictRouter(t, svc)
@@ -311,11 +311,11 @@ func Test_Router_StrictOrigins_Cors(t *testing.T) {
 	svc := NewMockDomainService(t)
 	defer svc.Ctrl.Finish()
 	svc.ShelfService.EXPECT().
-		GetByDomain("profile.example.com").
+		GetByDomain("profile.example.com", "").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "shelf-1"}}, nil).
 		AnyTimes()
-	svc.ShelfService.EXPECT().IsDomainRegistered("profile.example.com").Return(true, nil).MaxTimes(1)
-	svc.ShelfService.EXPECT().IsDomainRegistered("evil.example.org").Return(false, nil).MaxTimes(1)
+	svc.CustomDomainService.EXPECT().IsServed("profile.example.com").Return(true, nil).MaxTimes(1)
+	svc.CustomDomainService.EXPECT().IsServed("evil.example.org").Return(false, nil).MaxTimes(1)
 	router := strictRouter(t, svc)
 
 	t.Run("the frontend origin may call the API", func(t *testing.T) {
@@ -384,7 +384,7 @@ func Test_Router_WithoutStrictOrigins_AcceptsEverything(t *testing.T) {
 	svc := NewMockDomainService(t)
 	defer svc.Ctrl.Finish()
 	svc.ShelfService.EXPECT().
-		GetByDomain("profile.example.com").
+		GetByDomain("profile.example.com", "").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "shelf-1"}}, nil)
 	router, err := Router(svc.Service)
 	require.NoError(t, err)
@@ -404,10 +404,10 @@ func Test_Router_ServesThePublicShelfByDomain(t *testing.T) {
 	svc := NewMockDomainService(t)
 	defer svc.Ctrl.Finish()
 	svc.ShelfService.EXPECT().
-		GetByDomain("profile.example.com:9443").
+		GetByDomain("profile.example.com:9443", "").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "by-domain", Title: "Profile"}, UserId: "secret-owner"}, nil)
-	svc.ShelfService.EXPECT().GetByDomain("nobody.example.com").Return(nil, nil)
-	svc.ShelfService.EXPECT().GetByDomain("broken.example.com").Return(nil, errors.New("db unavailable"))
+	svc.ShelfService.EXPECT().GetByDomain("nobody.example.com", "").Return(nil, nil)
+	svc.ShelfService.EXPECT().GetByDomain("broken.example.com", "").Return(nil, errors.New("db unavailable"))
 	router, err := Router(svc.Service)
 	require.NoError(t, err)
 

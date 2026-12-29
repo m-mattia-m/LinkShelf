@@ -52,6 +52,12 @@ export interface Shelf {
      */
     domain: string;
     /**
+     * 
+     * @type {string}
+     * @memberof Shelf
+     */
+    domainId: string;
+    /**
      * What an external controller reported about the domain, if one is set up.
      * @type {DomainStatus}
      * @memberof Shelf
@@ -168,6 +174,7 @@ export function instanceOfShelf(value: object): value is Shelf {
     if (!('createdWithUserBasedPaths' in value) || value['createdWithUserBasedPaths'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('domain' in value) || value['domain'] === undefined) return false;
+    if (!('domainId' in value) || value['domainId'] === undefined) return false;
     if (!('faviconUrl' in value) || value['faviconUrl'] === undefined) return false;
     if (!('footerCustomText' in value) || value['footerCustomText'] === undefined) return false;
     if (!('footerEnabled' in value) || value['footerEnabled'] === undefined) return false;
@@ -202,6 +209,7 @@ export function ShelfFromJSONTyped(json: any, ignoreDiscriminator: boolean): She
         'createdWithUserBasedPaths': json['createdWithUserBasedPaths'],
         'description': json['description'],
         'domain': json['domain'],
+        'domainId': json['domainId'],
         'domainStatus': json['domainStatus'] == null ? undefined : DomainStatusFromJSON(json['domainStatus']),
         'faviconUrl': json['faviconUrl'],
         'footerCustomText': json['footerCustomText'],
@@ -237,6 +245,7 @@ export function ShelfToJSONTyped(value?: Omit<Shelf, '$schema'> | null, ignoreDi
         'createdWithUserBasedPaths': value['createdWithUserBasedPaths'],
         'description': value['description'],
         'domain': value['domain'],
+        'domainId': value['domainId'],
         'domainStatus': DomainStatusToJSON(value['domainStatus']),
         'faviconUrl': value['faviconUrl'],
         'footerCustomText': value['footerCustomText'],

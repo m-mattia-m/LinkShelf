@@ -96,7 +96,7 @@ func newOriginPolicy(svc *domain.Service) *originPolicy {
 		frontendOrigin:    canonicalOrigin(frontend),
 		additionalOrigins: additional,
 		allowHttpDomains:  frontend != nil && frontend.Scheme == "http",
-		registered:        svc.ShelfService.IsDomainRegistered,
+		registered:        svc.CustomDomainService.IsServed,
 		cache:             newDomainCache(),
 	}
 }

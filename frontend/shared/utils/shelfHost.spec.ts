@@ -36,14 +36,14 @@ describe('resolveShelfHost', () => {
 
     expect(result).toBe('profile.example.com')
     expect(fetchFn).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(fetchFn).mock.calls[0]![0]).toBe(`${API}/v1/shelves/by-domain/profile.example.com`)
+    expect(vi.mocked(fetchFn).mock.calls[0]![0]).toBe(`${API}/v1/domains/by-name/profile.example.com`)
   })
 
   it('escapes a port in the path', async () => {
     const fetchFn = fetchReturning(200)
 
     expect(await resolveShelfHost('profile.example.com:9443', `${API}/`, { fetchFn })).toBe('profile.example.com:9443')
-    expect(vi.mocked(fetchFn).mock.calls[0]![0]).toBe(`${API}/v1/shelves/by-domain/profile.example.com%3A9443`)
+    expect(vi.mocked(fetchFn).mock.calls[0]![0]).toBe(`${API}/v1/domains/by-name/profile.example.com%3A9443`)
   })
 
   it('returns null for a host no shelf is served on', async () => {

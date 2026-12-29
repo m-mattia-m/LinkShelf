@@ -12,8 +12,8 @@ contract an external **controller** (a script, an operator, a Caddy or nginx upd
 
 | Piece | Owner | What it is |
 | --- | --- | --- |
-| Spec: "shelf X wants domain D" | LinkShelf | `GET /v1/service/domains` |
-| Status: "D is pending, ready or in error, and these DNS records are needed" | the controller | `PUT /v1/service/domains/{domain}/status`, shown in the shelf form |
+| Spec: "account X added domain D" | LinkShelf | `GET /v1/service/domains` |
+| Status: "D is pending, ready or in error, and these DNS records are needed" | the controller | `PUT /v1/service/domains/{domain}/status`, shown on the Domains page and in the shelf form |
 | Nudge: "something changed, look again" | LinkShelf | an optional [webhook](#webhooks) |
 
 Write the controller **level-triggered**: on every run, read the full list and make the world match it. A webhook only
@@ -29,14 +29,14 @@ token is rejected on every user route.
 ## `GET /v1/service/domains`
 
 Scope `domains:read`. Cursor paginated (`?limit=` 1 to 500, default 100, `?cursor=` the previous `next_cursor`) and
-ordered by shelf id. Send `If-None-Match` with the `ETag` of an earlier page to get `304` when it did not change.
+ordered by domain id. Send `If-None-Match` with the `ETag` of an earlier page to get `304` when it did not change.
 
 ```json
 {
   "items": [
     {
       "domain": "profile.example.com",
-      "shelf_id": "...",
+      "domain_id": "...",
       "owner_id": "...",
       "created_at": "...",
       "updated_at": "...",
@@ -47,8 +47,9 @@ ordered by shelf id. Send `If-None-Match` with the `ETag` of an earlier page to 
 }
 ```
 
-`state` is empty until a controller reported one. Two shelves can list the same domain, because a saved domain is only
-a claim, see [`requireReady`](#requireready). Only domains and ids are listed, never shelf content.
+`state` is empty until a controller reported one. Every added domain is listed, also one without a shelf.
+With `requireReady` two accounts can list the same name, because an added domain is only a claim, see
+[`requireReady`](#requireready). Only domains and ids are listed, never shelf content.
 
 ## `PUT /v1/service/domains/{domain}/status`
 
@@ -56,7 +57,7 @@ Scope `domains:write-status`.
 
 ```json
 {
-  "shelf_id": "...",
+  "domain_id": "...",
   "state": "pending",
   "reason": "txt_missing",
   "message": "optional free text fallback",
@@ -68,20 +69,20 @@ Scope `domains:write-status`.
 
 - `state` is `pending`, `ready` or `error`. `reason` and `message` are free text up to 64 and 1024 characters, `records`
   up to 20 entries and 4 KB.
-- The shelf form shows `state` as a badge, `records` as "set these DNS records", and `reason` through its own
+- LinkShelf shows `state` as a badge, `records` as "set these DNS records", and `reason` through its own
   translations (known: `txt_missing`, `lookup_failed`, `limit_reached`, `reserved`, `taken`), falling back to `message`.
   LinkShelf attaches no other meaning to the values.
-- `shelf_id` is the shelf the controller read the domain from. The answer is `409` when that shelf no longer has this
-  domain, so a stale controller can not label a new one. Changing or clearing a domain resets its status.
-- `ready` answers `409` while another shelf is already ready on the same domain.
+- `domain_id` is the entry the controller read. The answer is `409` when there is no domain with this id and name any
+  more, so a stale controller can not label a new one.
+- `ready` answers `409` while another account is already ready on the same name.
 
 ## `requireReady`
 
-`customDomains.requireReady` (`CUSTOMDOMAINS_REQUIREREADY`) is `false` by default: every saved domain is served, and
+`customDomains.requireReady` (`CUSTOMDOMAINS_REQUIREREADY`) is `false` by default: every added domain is served, and
 the status is informational. Self-hosters notice nothing.
 
-With `true`, LinkShelf serves a domain only while its state is `ready`, and "one domain, one shelf" applies only among
-ready domains. Without it a user could squat a domain by saving it unproven, and an unproven domain would be served as
+With `true`, LinkShelf serves a domain only while its state is `ready`, and a name is unique only among
+ready domains. Without it a user could squat a domain by adding it unproven, and an unproven domain would be served as
 soon as DNS points at your cluster. Turn it on only together with a controller that writes `ready`, otherwise no domain
 is served. Switching it on also makes existing domains wait for their first `ready`.
 
@@ -95,17 +96,28 @@ webhooks:
   endpoints:
     - url: https://controller.example.com/hooks/linkshelf
       secret: ${WEBHOOKS_CONTROLLER_SECRET}   # read from the environment, at least 32 bytes
-      events: ["shelf.domain.changed"]         # or ["*"]
+      events: ["domain.changed"]         # or ["*"]
 ```
 
 Every delivery is a `POST` with a JSON envelope. The payload holds ids and domains only:
 
 ```json
-{ "id": "evt_...", "type": "shelf.domain.changed", "occurred_at": "...",
-  "data": { "shelf_id": "...", "owner_id": "...", "domain": "new.example.com", "previous_domain": "" } }
+{ "id": "evt_...", "type": "domain.changed", "occurred_at": "...",
+  "data": { "domain_id": "...", "owner_id": "...", "domain": "new.example.com", "previous_domain": "" } }
 ```
 
-`shelf.domain.changed` is sent when a domain is set, changed or cleared, and when its shelf or owner is deleted.
+`domain.changed` is sent when a domain is added or removed, also when its owner is deleted. Putting a shelf on a domain
+sends nothing, because routing and certificates don't change.
+
+### Upgrading from domains per shelf
+
+Domains used to belong to a shelf. Existing ones are moved to the shelf owner's account on the first start, and the shelf
+stays on the root. Update your controller before upgrading:
+
+- entries are identified by `domain_id` instead of `shelf_id`, both in the list and in the status body,
+- the webhook event `shelf.domain.changed` is now `domain.changed`. LinkShelf does not start while the configuration
+  still names the old one,
+- a shelf which had both a path and a domain keeps only the domain, so its old path URL stops working.
 
 Verify the header `X-LinkShelf-Signature: t=<unix>,v1=<hex>`, where `v1` is the HMAC-SHA256 of `t + "." + body` with
 your secret. Reject timestamps older than a few minutes. `X-LinkShelf-Event-Id` identifies a delivery, so handle

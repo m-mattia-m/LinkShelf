@@ -438,6 +438,10 @@ func validateWebhooks() error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 			return fmt.Errorf("webhooks.endpoints[%d].url must be a full http(s) URL, got %q", i, e.Url)
 		}
+		// Renamed when domains moved to accounts. Failing is better than never calling the hook again.
+		if slices.Contains(e.Events, "shelf.domain.changed") {
+			return fmt.Errorf("webhooks.endpoints[%d].events: \"shelf.domain.changed\" is now \"domain.changed\" and its payload has domain_id instead of shelf_id", i)
+		}
 		if err := validateSecret(fmt.Sprintf("webhooks.endpoints[%d].secret", i), e.Secret); err != nil {
 			return err
 		}

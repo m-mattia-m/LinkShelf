@@ -6,31 +6,20 @@ import (
 	"backend/internal/config"
 	"backend/internal/infrastructure/api/model"
 	"backend/internal/infrastructure/repository"
-	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
-
-	"github.com/google/uuid"
 )
 
 type ShelfService interface {
 	Get(id, callerUserId string, isAdmin bool) (*model.Shelf, error)
 	GetByPath(path string) (*model.Shelf, error)
-	// GetByDomain returns the shelf served on domain, or nil.
-	GetByDomain(domain string) (*model.Shelf, error)
-	// IsDomainRegistered reports whether any shelf is served on domain (used for CORS).
-	IsDomainRegistered(domain string) (bool, error)
+	// GetByDomain returns the shelf under path on a domain ("" for its root), or nil.
+	GetByDomain(domain, path string) (*model.Shelf, error)
 	GetByUsernameAndPath(username, path string) (*model.Shelf, error)
 	List(callerUserId string, isAdmin bool) ([]model.Shelf, error)
 	Create(callerUserId string, u *model.Shelf) (string, error)
 	Update(shelfId, callerUserId string, isAdmin bool, shelfRequest *model.Shelf) (*model.Shelf, error)
 	Delete(u *model.Shelf) error
-	// ListDomains is one page of the shelves with a domain, for the service API. An empty
-	// next cursor means the last page.
-	ListDomains(cursor string, limit int) (items []model.ServiceDomain, next string, err error)
-	// SetDomainStatus stores what an external controller reports about shelfId's domain.
-	SetDomainStatus(domain, shelfId string, status model.DomainStatus) (*model.ServiceDomain, error)
 }
 
 type shelfServiceImpl struct {
@@ -96,8 +85,9 @@ func (s *shelfServiceImpl) GetByPath(path string) (*model.Shelf, error) {
 	return shelf, nil
 }
 
-// GetByDomain is the public lookup by domain.
-func (s *shelfServiceImpl) GetByDomain(domain string) (*model.Shelf, error) {
+// GetByDomain is the public lookup on a domain. It does not depend on app.userBasedPaths,
+// since the domain already says whose shelves are meant.
+func (s *shelfServiceImpl) GetByDomain(domain, path string) (*model.Shelf, error) {
 	domain = NormalizeDomain(domain)
 	if ValidateDomain(domain) != nil {
 		return nil, nil
@@ -107,13 +97,7 @@ func (s *shelfServiceImpl) GetByDomain(domain string) (*model.Shelf, error) {
 		return nil, nil
 	}
 
-	var shelf *model.Shelf
-	var err error
-	if config.CustomDomainsRequireReady() {
-		shelf, err = s.Repository.ShelfRepository.GetReadyByDomain(domain)
-	} else {
-		shelf, err = s.Repository.ShelfRepository.GetByDomain(domain)
-	}
+	shelf, err := s.Repository.ShelfRepository.GetByDomain(domain, path, config.CustomDomainsRequireReady())
 	if err != nil || shelf == nil {
 		return shelf, err
 	}
@@ -121,17 +105,6 @@ func (s *shelfServiceImpl) GetByDomain(domain string) (*model.Shelf, error) {
 		return nil, err
 	}
 	return shelf, nil
-}
-
-func (s *shelfServiceImpl) IsDomainRegistered(domain string) (bool, error) {
-	domain = NormalizeDomain(domain)
-	if ValidateDomain(domain) != nil {
-		return false, nil
-	}
-	if config.CustomDomainsRequireReady() {
-		return s.Repository.ShelfRepository.DomainReadyInUse(domain, "")
-	}
-	return s.Repository.ShelfRepository.DomainInUse(domain, "")
 }
 
 // GetByUsernameAndPath is the public lookup while app.userBasedPaths is on.
@@ -180,62 +153,52 @@ func (s *shelfServiceImpl) validatePath(path, ownerId, exceptShelfId string) err
 	return nil
 }
 
-// validateDomain checks the format, reserved hosts and uniqueness of a domain.
-func (s *shelfServiceImpl) validateDomain(domain, exceptShelfId string) error {
-	domain, err := checkShelfDomain(domain)
-	if err != nil || domain == "" {
-		return err
-	}
-
-	// With requireReady a saved domain is a claim, not yet a right to serve: the
-	// uniqueness applies when a controller marks it ready (SetDomainStatus).
-	if config.CustomDomainsRequireReady() {
-		return nil
-	}
-
-	taken, err := s.Repository.ShelfRepository.DomainInUse(domain, exceptShelfId)
+// validateDomainLocation checks that the domain is the owner's and the place on it is free.
+func (s *shelfServiceImpl) validateDomainLocation(domainId, path, ownerId, exceptShelfId string) error {
+	d, err := s.Repository.CustomDomainRepository.Get(domainId)
 	if err != nil {
 		return err
 	}
-	if taken {
-		return fmt.Errorf("%w: the domain %q is already in use", ErrConflict, domain)
+	if d == nil || d.UserId != ownerId {
+		return fmt.Errorf("%w: the domain does not belong to this account", ErrInvalidInput)
 	}
-	return nil
-}
 
-// validateLocation requires exactly one of path and domain; unchanged values aren't re-checked.
-func (s *shelfServiceImpl) validateLocation(request, existing *model.Shelf, ownerId string) error {
-	request.Domain = NormalizeDomain(request.Domain)
-
-	exceptShelfId := ""
-	pathChanged, domainChanged := true, true
-	if existing != nil {
-		exceptShelfId = existing.Id
-		pathChanged = request.Path != existing.Path
-		domainChanged = request.Domain != existing.Domain
+	// The frontend's own pages are served on every domain.
+	if path != "" && isRouteReserved(path) {
+		return fmt.Errorf("%w: the path %q is reserved and can't be used for a shelf", ErrInvalidInput, path)
 	}
-	if !pathChanged && !domainChanged {
+
+	taken, err := s.Repository.ShelfRepository.PathInUseOnDomain(domainId, path, exceptShelfId)
+	if err != nil {
+		return err
+	}
+	if !taken {
 		return nil
 	}
+	if path == "" {
+		return fmt.Errorf("%w: another shelf is already on the root of %q, choose a path", ErrConflict, d.Name)
+	}
+	return fmt.Errorf("%w: the path %q is already in use on %q", ErrConflict, path, d.Name)
+}
 
-	switch {
-	case request.Path != "" && request.Domain != "":
-		return fmt.Errorf("%w: a shelf has either a path or a domain, not both", ErrInvalidInput)
-	case request.Path == "" && request.Domain == "":
+// validateLocation requires a path, one of the owner's domains or both; unchanged
+// values aren't re-checked.
+func (s *shelfServiceImpl) validateLocation(request, existing *model.Shelf, ownerId string) error {
+	exceptShelfId := ""
+	if existing != nil {
+		exceptShelfId = existing.Id
+		if request.Path == existing.Path && request.DomainId == existing.DomainId {
+			return nil
+		}
+	}
+
+	if request.DomainId != "" {
+		return s.validateDomainLocation(request.DomainId, request.Path, ownerId, exceptShelfId)
+	}
+	if request.Path == "" {
 		return fmt.Errorf("%w: a shelf needs a path or a domain", ErrInvalidInput)
 	}
-
-	if pathChanged {
-		if err := s.validatePath(request.Path, ownerId, exceptShelfId); err != nil {
-			return err
-		}
-	}
-	if domainChanged {
-		if err := s.validateDomain(request.Domain, exceptShelfId); err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.validatePath(request.Path, ownerId, exceptShelfId)
 }
 
 // List returns every shelf for an admin, or only the caller's own shelves otherwise.
@@ -271,7 +234,7 @@ func (s *shelfServiceImpl) Create(callerUserId string, shelfRequest *model.Shelf
 	}
 
 	// Should not happen: every user has a username.
-	if config.Bool("app.userBasedPaths") && shelfRequest.Path != "" && user.Username == "" {
+	if config.Bool("app.userBasedPaths") && shelfRequest.Path != "" && shelfRequest.DomainId == "" && user.Username == "" {
 		return "", fmt.Errorf("%w: set a username before creating a shelf with a path", ErrInvalidInput)
 	}
 	if err := s.validateLocation(shelfRequest, nil, callerUserId); err != nil {
@@ -291,7 +254,6 @@ func (s *shelfServiceImpl) Create(callerUserId string, shelfRequest *model.Shelf
 	if err != nil {
 		return "", err
 	}
-	s.Domain.publishDomainChanged(id, callerUserId, shelfRequest.Domain, "")
 	return id, nil
 }
 
@@ -335,8 +297,6 @@ func (s *shelfServiceImpl) Update(shelfId, callerUserId string, isAdmin bool, sh
 		return nil, err
 	}
 
-	s.Domain.publishDomainChanged(shelfId, existing.UserId, shelfRequest.Domain, existing.Domain)
-
 	shelf, err := s.Repository.ShelfRepository.Get(shelfId)
 	if err != nil {
 		return nil, err
@@ -352,114 +312,8 @@ func (s *shelfServiceImpl) Delete(shelfRequest *model.Shelf) error {
 	if err := s.Repository.ShelfRepository.Delete(shelfRequest); err != nil {
 		return err
 	}
-	s.Domain.publishDomainChanged(shelfRequest.Id, shelfRequest.UserId, "", shelfRequest.Domain)
 	s.Domain.deleteFiles(shelfRequest.FaviconFile, shelfRequest.LogoFile)
 	return nil
-}
-
-// ListDomains reads one page after cursor, a shelf id.
-func (s *shelfServiceImpl) ListDomains(cursor string, limit int) ([]model.ServiceDomain, string, error) {
-	shelves, err := s.Repository.ShelfRepository.ListDomains(cursor, limit+1)
-	if err != nil {
-		return nil, "", err
-	}
-
-	next := ""
-	if len(shelves) > limit {
-		shelves = shelves[:limit]
-		next = shelves[limit-1].Id
-	}
-
-	items := make([]model.ServiceDomain, 0, len(shelves))
-	for _, shelf := range shelves {
-		items = append(items, toServiceDomain(shelf))
-	}
-	return items, next, nil
-}
-
-// maxDomainRecordsBytes is what fits into shelf.domain_records.
-const maxDomainRecordsBytes = 4096
-
-// SetDomainStatus answers ErrConflict when shelfId does not have domain (anymore), so
-// a stale controller can not label a new domain, or when another shelf is ready on it.
-func (s *shelfServiceImpl) SetDomainStatus(domain, shelfId string, status model.DomainStatus) (*model.ServiceDomain, error) {
-	switch status.State {
-	case model.DomainStatePending, model.DomainStateReady, model.DomainStateError:
-	default:
-		return nil, fmt.Errorf("%w: state must be pending, ready or error", ErrInvalidInput)
-	}
-	if status.Records == nil {
-		status.Records = []model.DomainRecord{}
-	}
-	encoded, err := json.Marshal(status.Records)
-	if err != nil {
-		return nil, err
-	}
-	if len(encoded) > maxDomainRecordsBytes {
-		return nil, fmt.Errorf("%w: the records are larger than %d bytes", ErrInvalidInput, maxDomainRecordsBytes)
-	}
-
-	domain = NormalizeDomain(domain)
-	shelf, err := s.Repository.ShelfRepository.Get(shelfId)
-	if err != nil {
-		return nil, err
-	}
-	if shelf == nil || domain == "" || shelf.Domain != domain {
-		return nil, fmt.Errorf("%w: the shelf does not have the domain %q anymore", ErrConflict, domain)
-	}
-
-	if status.State == model.DomainStateReady {
-		taken, err := s.Repository.ShelfRepository.DomainReadyInUse(domain, shelfId)
-		if err != nil {
-			return nil, err
-		}
-		if taken {
-			return nil, fmt.Errorf("%w: another shelf is already ready on the domain %q", ErrConflict, domain)
-		}
-	}
-
-	now := time.Now().Unix()
-	updated, err := s.Repository.ShelfRepository.SetDomainStatus(shelfId, domain, status, now)
-	if err != nil {
-		return nil, err
-	}
-	if !updated {
-		return nil, fmt.Errorf("%w: the shelf does not have the domain %q anymore", ErrConflict, domain)
-	}
-
-	shelf.DomainStatus, shelf.DomainUpdatedAt = &status, now
-	item := toServiceDomain(*shelf)
-	return &item, nil
-}
-
-func toServiceDomain(shelf model.Shelf) model.ServiceDomain {
-	item := model.ServiceDomain{
-		Domain:    shelf.Domain,
-		ShelfId:   shelf.Id,
-		OwnerId:   shelf.UserId,
-		CreatedAt: unixToRfc3339(shelfCreatedAt(shelf.Id)),
-		UpdatedAt: unixToRfc3339(max(shelf.DomainUpdatedAt, shelfCreatedAt(shelf.Id))),
-		Status:    model.ServiceDomainStatus{Records: []model.DomainRecord{}, ObservedDomain: shelf.Domain},
-	}
-	if shelf.DomainStatus != nil {
-		item.Status.State = shelf.DomainStatus.State
-		item.Status.Reason = shelf.DomainStatus.Reason
-		item.Status.Message = shelf.DomainStatus.Message
-		if shelf.DomainStatus.Records != nil {
-			item.Status.Records = shelf.DomainStatus.Records
-		}
-	}
-	return item
-}
-
-// shelfCreatedAt reads the creation time out of the UUIDv7 id, 0 for any other id.
-func shelfCreatedAt(id string) int64 {
-	parsed, err := uuid.Parse(id)
-	if err != nil || parsed.Version() != 7 {
-		return 0
-	}
-	seconds, _ := parsed.Time().UnixTime()
-	return seconds
 }
 
 func shelfLimitError(limit int) error {

@@ -46,6 +46,9 @@ type DomainStatus struct {
 
 type Shelf struct {
 	PublicShelf
+	// DomainId is the owner's domain the shelf is served on, "" for the instance itself.
+	DomainId string `json:"domainId" bson:"domainId"`
+	// Domain is that domain's name.
 	Domain string `json:"domain" bson:"domain"`
 	UserId string `json:"userId" bson:"userId"`
 	// Username is used to build /<username>/<path> URLs.
@@ -54,10 +57,8 @@ type Shelf struct {
 	CreatedWithUserBasedPaths bool `json:"createdWithUserBasedPaths" bson:"createdWithUserBasedPaths"`
 	// ThemeId is the selected theme's id ("" if none selected).
 	ThemeId string `json:"themeId" bson:"themeId"`
-	// DomainStatus is nil until an external controller reported one for the current domain.
+	// DomainStatus is nil until an external controller reported one for the domain.
 	DomainStatus *DomainStatus `json:"domainStatus,omitempty" bson:"domainStatus" doc:"What an external controller reported about the domain, if one is set up."`
-	// DomainUpdatedAt is the unix time of the last domain change or status write.
-	DomainUpdatedAt int64 `json:"-" bson:"-"`
 	// ThemeMissing is true when ThemeId is set but the theme no longer exists.
 	ThemeMissing bool `json:"themeMissing" bson:"themeMissing"`
 	// FaviconFile and LogoFile are the storage keys of the uploaded images.
@@ -67,9 +68,9 @@ type Shelf struct {
 
 type ShelfBase struct {
 	Title string `json:"title" bson:"title" required:"true" minLength:"1"`
-	// Exactly one of Path and Domain must be set; ShelfService enforces it.
+	// At least one of Path and DomainId must be set; ShelfService enforces it.
 	Path             string            `json:"path" bson:"path" required:"false" pattern:"^[a-zA-Z0-9-]*$" patternDescription:"letters, numbers, and hyphens only"`
-	Domain           string            `json:"domain" bson:"domain" required:"false" doc:"A fully qualified domain name with an optional port, for example profile.example.com. Stored trimmed and lowercased, without a trailing dot or slash and without :80 or :443."`
+	DomainId         string            `json:"domainId" bson:"domainId" required:"false" doc:"One of the owner's domains to serve the shelf on. Without a path the shelf is the root of that domain, which only one shelf can be."`
 	Description      string            `json:"description" bson:"description" required:"false"`
 	ThemeId          string            `json:"themeId" bson:"themeId" required:"false"`
 	Icon             string            `json:"icon" bson:"icon" required:"false"`
@@ -95,6 +96,11 @@ type ShelfPathFilter struct {
 
 type ShelfDomainFilter struct {
 	Domain string `path:"domain"`
+}
+
+type ShelfDomainPathFilter struct {
+	Domain string `path:"domain"`
+	Path   string `path:"path"`
 }
 
 type ShelfUsernamePathFilter struct {

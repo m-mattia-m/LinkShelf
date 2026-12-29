@@ -51,20 +51,6 @@ describe('ShelfForm', () => {
     expect(screen.getByRole('textbox', { name: 'Path' })).toHaveValue('existing-path')
   })
 
-  it('shows the domain field value after switching to the Domain tab', async () => {
-    await renderSuspended(ShelfForm, {
-      props: { modelValue: buildShelfProp({ domain: 'example.com' }) }
-    })
-
-    // Reka UI tabs switch on mousedown; fireEvent isn't reliable here.
-    const domainTab = screen.getByRole('tab', { name: 'Domain' })
-    domainTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
-    // Reka UI tabs need a macrotask to switch.
-    await new Promise(resolve => setTimeout(resolve, 0))
-
-    expect(screen.getByRole('textbox', { name: 'Domain' })).toHaveValue('example.com')
-  })
-
   it('emits update:modelValue with the current field values as they change', async () => {
     const { emitted } = await renderSuspended(ShelfForm, {
       props: { modelValue: buildShelfProp() }
@@ -214,9 +200,9 @@ describe('ShelfForm', () => {
       expect(isValid).toBe(false)
     })
 
-    it('fails when neither domain nor path is provided', async () => {
+    it('fails without a path or a domain', async () => {
       const wrapper = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: '', domain: '' }) }
+        props: { modelValue: buildShelfProp({ title: 'Title', path: '' }) }
       })
 
       const isValid = await wrapper.vm.validate()
@@ -226,17 +212,7 @@ describe('ShelfForm', () => {
 
     it('fails when the path contains invalid characters', async () => {
       const wrapper = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: 'not a valid path!', domain: '' }) }
-      })
-
-      const isValid = await wrapper.vm.validate()
-
-      expect(isValid).toBe(false)
-    })
-
-    it('fails when the domain has an invalid format', async () => {
-      const wrapper = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: '', domain: 'not-a-domain' }) }
+        props: { modelValue: buildShelfProp({ title: 'Title', path: 'not a valid path!' }) }
       })
 
       const isValid = await wrapper.vm.validate()
@@ -255,161 +231,68 @@ describe('ShelfForm', () => {
     })
   })
 
-  describe('a path or a domain, never both', () => {
+  describe('custom domain', () => {
     function lastEmitted(emitted: () => Record<string, unknown[]>) {
       const events = emitted()['update:modelValue'] as unknown[][]
       return events[events.length - 1]![0] as Record<string, unknown>
     }
 
-    async function openDomainTab() {
-      screen.getByRole('tab', { name: 'Domain' })
-        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
-      await new Promise(resolve => setTimeout(resolve, 0))
-    }
+    const domain = { id: 'domain-1', name: 'profile.example.com', userId: 'user-1' }
+    const onDomain = (overrides: Partial<Shelf> = {}) =>
+      buildShelfProp({ domainId: domain.id, domain: domain.name, path: '', ...overrides })
 
-    it('opens on the Domain tab for a shelf that only has a domain', async () => {
-      await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: '', domain: 'profile.example.com' }) }
-      })
-
-      expect(screen.getByRole('textbox', { name: 'Domain' })).toHaveValue('profile.example.com')
-      expect(screen.queryByRole('textbox', { name: 'Path' })).not.toBeInTheDocument()
+    beforeEach(() => {
+      server.use(http.get(`${BASE}/v1/domains`, () => HttpResponse.json([domain])))
     })
 
-    it('sends only the path while the Path tab is open', async () => {
+    it('can be left out, the shelf then needs a path', async () => {
       const { emitted } = await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: 'my-shelf', domain: '' }) }
+        props: { modelValue: buildShelfProp({ path: 'my-shelf' }) }
       })
 
-      await fireEvent.update(screen.getByLabelText('Title'), 'Renamed')
-
-      expect(lastEmitted(emitted)).toMatchObject({ title: 'Renamed', path: 'my-shelf', domain: '' })
+      expect(screen.getAllByText('No custom domain')[0]).toBeInTheDocument()
+      expect(lastEmitted(emitted)).toMatchObject({ path: 'my-shelf', domainId: '' })
+      expect(screen.getByRole('link', { name: 'Manage domains' })).toHaveAttribute('href', '/app/domains')
     })
 
-    it('sends only the domain, normalized, while the Domain tab is open', async () => {
-      const { emitted } = await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: 'my-shelf', domain: '' }) }
-      })
+    it('takes a shelf on its root, without a path', async () => {
+      const wrapper = await mountSuspended(ShelfForm, { props: { modelValue: onDomain() } })
 
-      await openDomainTab()
-      await fireEvent.update(screen.getByRole('textbox', { name: 'Domain' }), '  Profile.Example.COM.:443/ ')
-
-      expect(lastEmitted(emitted)).toMatchObject({ path: '', domain: 'profile.example.com' })
+      expect(await wrapper.vm.validate()).toBe(true)
+      expect(wrapper.text()).toContain('https://profile.example.com - leave the path empty')
+      const events = wrapper.emitted('update:modelValue') as unknown[][]
+      expect(events[events.length - 1]![0]).toMatchObject({ domainId: 'domain-1', path: '' })
     })
 
-    it('rewrites the typed domain to its normalized form when the field loses focus', async () => {
-      await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: '', domain: 'profile.example.com' }) }
-      })
+    it('takes a shelf under a path, shown behind the domain', async () => {
+      const { emitted } = await renderSuspended(ShelfForm, { props: { modelValue: onDomain() } })
 
-      const input = screen.getByRole('textbox', { name: 'Domain' })
-      await fireEvent.update(input, 'PROFILE.Example.com:9443/')
-      await fireEvent.blur(input)
+      await fireEvent.update(screen.getByRole('textbox', { name: 'Path' }), 'music')
 
-      expect(input).toHaveValue('profile.example.com:9443')
+      expect(screen.getByText('https://profile.example.com/music')).toBeInTheDocument()
+      expect(lastEmitted(emitted)).toMatchObject({ domainId: 'domain-1', path: 'music' })
     })
 
-    it('shows the address the domain will be reached at', async () => {
-      await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: '', domain: 'Profile.example.com' }) }
-      })
+    it('rejects pages of the app as a path, also behind usernames', async () => {
+      useState<SettingPageBody | null>('settings').value = buildSettingPageBody({ userBasedPaths: true })
+      const wrapper = await mountSuspended(ShelfForm, { props: { modelValue: onDomain({ path: 'music' }) } })
 
-      expect(screen.getByText(/https:\/\/profile\.example\.com - point the domain/)).toBeInTheDocument()
+      await fireEvent.update(wrapper.get('input[name="path"]').element as HTMLInputElement, 'docs')
+
+      expect(await wrapper.vm.validate()).toBe(false)
     })
 
-    it('shows the status and DNS records a controller reported for the saved domain', async () => {
+    it('shows the status reported for the saved domain', async () => {
       await renderSuspended(ShelfForm, {
         props: {
-          modelValue: buildShelfProp({
-            path: '',
-            domain: 'profile.example.com',
-            domainStatus: {
-              state: 'pending',
-              reason: 'txt_missing',
-              message: '',
-              records: [{ type: 'TXT', name: '_c.profile.example.com', value: 'linkshelf-verification=abc' }]
-            }
+          modelValue: onDomain({
+            domainStatus: { state: 'pending', reason: '', message: '', records: [{ type: 'TXT', name: '_c', value: 'linkshelf-verification=abc' }] }
           })
         }
       })
 
       expect(screen.getByTestId('domain-status-state')).toHaveTextContent('Pending')
       expect(screen.getByTestId('domain-status-record')).toHaveTextContent('linkshelf-verification=abc')
-    })
-
-    it('shows no status once the typed domain differs from the saved one', async () => {
-      await renderSuspended(ShelfForm, {
-        props: {
-          modelValue: buildShelfProp({
-            path: '',
-            domain: 'profile.example.com',
-            domainStatus: { state: 'ready', reason: '', message: '', records: [] }
-          })
-        }
-      })
-      const input = screen.getByPlaceholderText('profile.example.com')
-      await fireEvent.update(input, 'other.example.com')
-
-      expect(screen.queryByTestId('domain-status')).not.toBeInTheDocument()
-    })
-
-    it('shows no status for a shelf without one', async () => {
-      await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: '', domain: 'profile.example.com' }) }
-      })
-
-      expect(screen.queryByTestId('domain-status')).not.toBeInTheDocument()
-    })
-
-    it('warns about a shelf that has both and says which one saving keeps', async () => {
-      const { emitted } = await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: 'my-shelf', domain: 'profile.example.com' }) }
-      })
-
-      expect(screen.getByText('Path and domain')).toBeInTheDocument()
-      expect(screen.getByText(/Saving keeps the path and clears the other/)).toBeInTheDocument()
-
-      await fireEvent.update(screen.getByLabelText('Title'), 'Renamed')
-      expect(lastEmitted(emitted)).toMatchObject({ path: 'my-shelf', domain: '' })
-    })
-
-    it('does not warn about a shelf that has only one', async () => {
-      await renderSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ path: 'my-shelf', domain: '' }) }
-      })
-
-      expect(screen.queryByText('Path and domain')).not.toBeInTheDocument()
-    })
-
-    it('validates the domain, and only on the Domain tab', async () => {
-      const valid = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: '', domain: 'Profile.Example.com:9443' }) }
-      })
-      expect(await valid.vm.validate()).toBe(true)
-
-      for (const domain of ['localhost', '1.2.3.4', '*.example.com', 'https://a.example.com', 'a.example.com:0']) {
-        const invalid = await mountSuspended(ShelfForm, {
-          props: { modelValue: buildShelfProp({ title: 'Title', path: '', domain }) }
-        })
-        expect(await invalid.vm.validate(), domain).toBe(false)
-      }
-    })
-
-    it('requires a domain on the Domain tab and a path on the Path tab', async () => {
-      const wrapper = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: '', domain: '' }) }
-      })
-      // No domain, and the form defaults to the Path tab, which is empty too.
-      expect(await wrapper.vm.validate()).toBe(false)
-    })
-
-    it('ignores what is typed on the tab that is not in use', async () => {
-      // A shelf from before the exclusive rule: the junk domain is dropped on save.
-      const wrapper = await mountSuspended(ShelfForm, {
-        props: { modelValue: buildShelfProp({ title: 'Title', path: 'valid-path', domain: 'not a domain' }) }
-      })
-
-      expect(await wrapper.vm.validate()).toBe(true)
     })
   })
 

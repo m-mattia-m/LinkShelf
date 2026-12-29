@@ -18,8 +18,8 @@ func MapShelfBaseToShelfPointer(base model.ShelfBase) *model.Shelf {
 			SocialInHeader:   base.SocialInHeader,
 			SocialInFooter:   base.SocialInFooter,
 		},
-		Domain:  base.Domain,
-		ThemeId: base.ThemeId,
+		DomainId: base.DomainId,
+		ThemeId:  base.ThemeId,
 	}
 }
 

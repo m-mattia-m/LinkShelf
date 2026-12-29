@@ -650,6 +650,6 @@ func Test_Validate_WebhookEndpointsNeedAUrlAndAStrongSecret(t *testing.T) {
 	validWithWebhooks([]map[string]any{{"url": "https://example.com/hook", "secret": "${WEBHOOKS_MISSING_SECRET}"}})
 	require.ErrorContains(t, validate(), "webhooks.endpoints[0].secret")
 
-	validWithWebhooks([]map[string]any{{"url": "https://example.com/hook", "secret": strong, "events": []string{"shelf.domain.changed"}}})
+	validWithWebhooks([]map[string]any{{"url": "https://example.com/hook", "secret": strong, "events": []string{"domain.changed"}}})
 	require.NoError(t, validate())
 }

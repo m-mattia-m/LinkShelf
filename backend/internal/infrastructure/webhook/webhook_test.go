@@ -74,17 +74,17 @@ func Test_Sign_MatchesDocumentedFormat(t *testing.T) {
 
 func Test_Dispatcher_DeliversSignedEnvelope(t *testing.T) {
 	srv, got, _ := receiver(t, 0)
-	d := newTestDispatcher(t, srv.URL, []string{"shelf.domain.changed"})
+	d := newTestDispatcher(t, srv.URL, []string{"domain.changed"})
 
-	d.Publish("shelf.domain.changed", map[string]string{"domain": "profile.example.com"})
+	d.Publish("domain.changed", map[string]string{"domain": "profile.example.com"})
 	r := wait(t, got)
 
 	var envelope Envelope
 	require.NoError(t, json.Unmarshal(r.body, &envelope))
 	require.True(t, strings.HasPrefix(envelope.Id, "evt_"))
-	require.Equal(t, "shelf.domain.changed", envelope.Type)
+	require.Equal(t, "domain.changed", envelope.Type)
 	require.Equal(t, envelope.Id, r.header.Get(EventIdHeader))
-	require.Equal(t, "shelf.domain.changed", r.header.Get(EventHeader))
+	require.Equal(t, "domain.changed", r.header.Get(EventHeader))
 
 	signature := r.header.Get(SignatureHeader)
 	parts := strings.Split(signature, ",")
@@ -99,7 +99,7 @@ func Test_Dispatcher_RetriesThenSucceeds(t *testing.T) {
 	srv, got, calls := receiver(t, 2)
 	d := newTestDispatcher(t, srv.URL, []string{"*"})
 
-	d.Publish("shelf.domain.changed", nil)
+	d.Publish("domain.changed", nil)
 	wait(t, got)
 	require.EqualValues(t, 3, calls.Load())
 }
@@ -108,7 +108,7 @@ func Test_Dispatcher_DropsAfterRetries(t *testing.T) {
 	srv, got, calls := receiver(t, 100)
 	d := newTestDispatcher(t, srv.URL, []string{"*"})
 
-	d.Publish("shelf.domain.changed", nil)
+	d.Publish("domain.changed", nil)
 	require.Eventually(t, func() bool { return calls.Load() == 3 }, 3*time.Second, 5*time.Millisecond)
 	time.Sleep(50 * time.Millisecond)
 	require.EqualValues(t, 3, calls.Load())
@@ -117,13 +117,13 @@ func Test_Dispatcher_DropsAfterRetries(t *testing.T) {
 
 func Test_Dispatcher_FiltersByEventType(t *testing.T) {
 	srv, got, calls := receiver(t, 0)
-	d := newTestDispatcher(t, srv.URL, []string{"shelf.domain.changed"})
+	d := newTestDispatcher(t, srv.URL, []string{"domain.changed"})
 
 	d.Publish("user.created", nil)
-	d.Publish("shelf.domain.changed", nil)
+	d.Publish("domain.changed", nil)
 	r := wait(t, got)
 
-	require.Equal(t, "shelf.domain.changed", r.header.Get(EventHeader))
+	require.Equal(t, "domain.changed", r.header.Get(EventHeader))
 	require.EqualValues(t, 1, calls.Load())
 }
 

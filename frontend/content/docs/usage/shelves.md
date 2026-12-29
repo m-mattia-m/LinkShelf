@@ -1,25 +1,28 @@
 ---
 title: Shelves
-description: "How a LinkShelf shelf is reached through a path or a domain, and how to configure it."
+description: "How a LinkShelf shelf is reached through a path or your own domain, and how to configure it."
 order: 2
 ---
 
-## Path or domain
+## Path and domain
 
-A shelf is reached through **either a path or a domain**, never both. Pick the tab in the shelf form.
+A shelf is reached through a path on the instance, or through one of your own domains. A domain is optional: add it under
+**Domains**, then choose it in the shelf form.
 
-| Option               | Public URL                      |
-|----------------------|---------------------------------|
-| Path                 | `/<path>`                       |
-| Path, user-based     | `/<username>/<path>`            |
-| Domain               | `https://profile.example.com`   |
+| Option                    | Public URL                            |
+|---------------------------|---------------------------------------|
+| Path                      | `/<path>`                             |
+| Path, user-based          | `/<username>/<path>`                  |
+| Root of your domain       | `https://profile.example.com`         |
+| Path on your domain       | `https://profile.example.com/<path>`  |
 
 - Path: letters, numbers and hyphens
 - With [user-based paths](/docs/self-hosting/configuration#user-based-paths), two users can both have `/profile`
 - Without them, paths are unique on the instance, and words like `app`, `auth` or `docs` are reserved
+- Only one shelf can be on the root of a domain, any number can be under paths
 - Domain setup needs DNS and a reverse proxy, see [Custom domains](/docs/self-hosting/custom-domains)
 
-Changing the username in your profile changes the URL of all your shelves when user-based paths are on. The app asks
+Changing the username in your profile changes the URL of your shelves without a domain when user-based paths are on. The app asks
 before it does.
 
 ## Sections and links
