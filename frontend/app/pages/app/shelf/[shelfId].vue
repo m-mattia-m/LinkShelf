@@ -153,6 +153,11 @@ function onShelfSaved(updated: Shelf) {
   shelf.value = updated
 }
 
+// Changed in place: a new object would reset the open form and drop what was typed.
+function onImagesChanged(images: Pick<Shelf, 'logoUrl' | 'faviconUrl'>) {
+  if (shelf.value) Object.assign(shelf.value, images)
+}
+
 const deleteOpen = ref(false)
 const deleting = ref(false)
 
@@ -244,7 +249,11 @@ async function createSection() {
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <UDropdownMenu :items="shareItems">
+          <!-- Not modal: locking the page scroll would remove its scrollbar and shift the header. -->
+          <UDropdownMenu
+            :items="shareItems"
+            :modal="false"
+          >
             <UButton
               :label="t('app.shelf.detail.share')"
               icon="i-lucide-share-2"
@@ -328,6 +337,7 @@ async function createSection() {
         mode="edit"
         :shelf="shelf"
         @saved="onShelfSaved"
+        @images-changed="onImagesChanged"
       />
 
       <ShelfQrCodeModal
@@ -342,7 +352,7 @@ async function createSection() {
         :description="t('app.shelf.deleteConfirm.descriptionWithCounts', {
           title: shelf.title,
           sections: sectionStore.sections.length,
-          links: linkStore.links.length
+          links: linkStore.links.filter(l => (l.type ?? 'link') === 'link').length
         })"
         :loading="deleting"
         @confirm="confirmDeleteShelf"

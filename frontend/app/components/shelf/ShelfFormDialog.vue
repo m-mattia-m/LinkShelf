@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   (e: 'saved', shelf: Shelf): void
+  // Uploads are saved on their own, without the form being submitted.
+  (e: 'images-changed', images: Pick<Shelf, 'logoUrl' | 'faviconUrl'>): void
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -66,6 +68,20 @@ async function save(close: () => void) {
         :model-value="shelf"
         @update:model-value="(value) => (formModel = value)"
       />
+
+      <ShelfImageUpload
+        v-if="mode === 'edit' && shelf"
+        :key="shelf.id"
+        :shelf="shelf"
+        class="pt-4"
+        @changed="(images) => emit('images-changed', images)"
+      />
+      <p
+        v-else
+        class="pt-4 text-sm text-muted"
+      >
+        {{ t('app.shelf.images.afterCreate') }}
+      </p>
     </template>
 
     <template #footer="{ close }">

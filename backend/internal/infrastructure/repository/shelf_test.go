@@ -30,7 +30,7 @@ func Test_ShelfRepository_List_Success(t *testing.T) {
 		"created_user_based_paths",
 		"no_index",
 		"footer_enabled",
-		"footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
 		"shelf-uuid-test",
 		"test-shelf",
@@ -44,7 +44,7 @@ func Test_ShelfRepository_List_Success(t *testing.T) {
 		false,
 		false,
 		true,
-		"",
+		"", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 
@@ -101,7 +101,7 @@ func Test_ShelfRepository_Get_Success(t *testing.T) {
 		"created_user_based_paths",
 		"no_index",
 		"footer_enabled",
-		"footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
 		"shelf-uuid-test",
 		"test-shelf",
@@ -115,7 +115,7 @@ func Test_ShelfRepository_Get_Success(t *testing.T) {
 		false,
 		false,
 		true,
-		"",
+		"", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 
@@ -170,6 +170,7 @@ func Test_ShelfRepository_Create_Success(t *testing.T) {
 			false,
 			false,
 			"",
+			"", false, false,
 		).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
@@ -213,6 +214,7 @@ func Test_ShelfRepository_Update_Success(t *testing.T) {
 			false,
 			false,
 			"",
+			"", false, false,
 			"shelf-uuid-test",
 		).
 		WillReturnResult(sqlmock.NewResult(1, 1))
@@ -300,7 +302,7 @@ func Test_ShelfRepository_GetByPath_Success(t *testing.T) {
 		"created_user_based_paths",
 		"no_index",
 		"footer_enabled",
-		"footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
 		"shelf-uuid-test",
 		"test-shelf",
@@ -314,7 +316,7 @@ func Test_ShelfRepository_GetByPath_Success(t *testing.T) {
 		false,
 		false,
 		true,
-		"",
+		"", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 
@@ -356,9 +358,9 @@ func Test_ShelfRepository_ListByUserId_Success(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	rows := sqlmock.NewRows([]string{
-		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
-		"shelf-uuid-test", "test-shelf", "/test", "example.com", "description-test", "dark", "icon-test", "user-uuid-test", "owner-name", false, false, true, "",
+		"shelf-uuid-test", "test-shelf", "/test", "example.com", "description-test", "dark", "icon-test", "user-uuid-test", "owner-name", false, false, true, "", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 
@@ -399,9 +401,9 @@ func Test_ShelfRepository_List_FillsOwnerUsername(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	rows := sqlmock.NewRows([]string{
-		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
-		"shelf-uuid-test", "test-shelf", "my-path", nil, "", nil, "", "user-uuid-test", "owner-name", false, false, true, "",
+		"shelf-uuid-test", "test-shelf", "my-path", nil, "", nil, "", "user-uuid-test", "owner-name", false, false, true, "", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 	mock.ExpectQuery(`(?s)FROM\s+shelf s\s+JOIN\s+"user" u ON u\.id = s\.user_id`).WillReturnRows(rows)
@@ -422,9 +424,9 @@ func Test_ShelfRepository_GetByUsernameAndPath_Success(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	rows := sqlmock.NewRows([]string{
-		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
-		"shelf-uuid-test", "test-shelf", "my-path", nil, "", nil, "", "user-uuid-test", "alice", false, false, true, "",
+		"shelf-uuid-test", "test-shelf", "my-path", nil, "", nil, "", "user-uuid-test", "alice", false, false, true, "", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 	mock.ExpectQuery(`(?s)WHERE u\.username = .* AND LOWER\(s\.path\) = LOWER`).
@@ -554,10 +556,10 @@ func Test_ShelfRepository_ReadsAndStoresTheCreationMode(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	rows := sqlmock.NewRows([]string{
-		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).
-		AddRow("shelf-1", "Old", "old-path", nil, "", nil, "", "user-1", "alice", false, false, true, "", "", "", "", "", 0).
-		AddRow("shelf-2", "New", "new-path", nil, "", nil, "", "user-1", "alice", true, false, true, "", "", "", "", "", 0)
+		AddRow("shelf-1", "Old", "old-path", nil, "", nil, "", "user-1", "alice", false, false, true, "", "", true, false, "", "", "", "", "", "", 0).
+		AddRow("shelf-2", "New", "new-path", nil, "", nil, "", "user-1", "alice", true, false, true, "", "", true, false, "", "", "", "", "", "", 0)
 	mock.ExpectQuery(`FROM\s+shelf`).WillReturnRows(rows)
 
 	shelves, err := repo.List()
@@ -567,7 +569,7 @@ func Test_ShelfRepository_ReadsAndStoresTheCreationMode(t *testing.T) {
 	require.True(t, shelves[1].CreatedWithUserBasedPaths)
 
 	mock.ExpectExec("INSERT INTO shelf").
-		WithArgs(sqlmock.AnyArg(), "Created", nil, nil, "", nil, "", "user-1", true, false, false, "").
+		WithArgs(sqlmock.AnyArg(), "Created", nil, nil, "", nil, "", "user-1", true, false, false, "", "", false, false).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
 	_, err = repo.Create(&model.Shelf{
@@ -588,7 +590,7 @@ func Test_ShelfRepository_UpdateNeverTouchesTheCreationMode(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	// The UPDATE statement must not mention the column at all.
-	mock.ExpectExec(`^\s*UPDATE shelf\s+SET domain_state = CASE.*,\s+title = \$7,\s+path = \$8,\s+domain = \$9,\s+description = \$10,\s+theme_id = \$11,\s+icon = \$12,\s+no_index = \$13,\s+footer_enabled = \$14,\s+footer_custom_text = \$15\s+WHERE id = \$16\s*$`).
+	mock.ExpectExec(`^\s*UPDATE shelf\s+SET domain_state = CASE.*,\s+title = \$7,\s+path = \$8,\s+domain = \$9,\s+description = \$10,\s+theme_id = \$11,\s+icon = \$12,\s+no_index = \$13,\s+footer_enabled = \$14,\s+footer_custom_text = \$15,\s+social_links = \$16,\s+social_in_header = \$17,\s+social_in_footer = \$18\s+WHERE id = \$19\s*$`).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
 	err = repo.Update(&model.Shelf{
@@ -608,9 +610,9 @@ func Test_ShelfRepository_GetByDomain_Success(t *testing.T) {
 	repo := &shelfRepository{Engine: db}
 
 	rows := sqlmock.NewRows([]string{
-		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
+		"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at",
 	}).AddRow(
-		"shelf-uuid-test", "test-shelf", nil, "profile.example.com", "description-test", "", "icon-test", "user-uuid-test", "owner-name", false, false, true, "",
+		"shelf-uuid-test", "test-shelf", nil, "profile.example.com", "description-test", "", "icon-test", "user-uuid-test", "owner-name", false, false, true, "", "", true, false, "", "",
 		"", "", "", "", 0,
 	)
 
@@ -733,12 +735,12 @@ func Test_ShelfRepository_Scan_ReadsTheDomainStatus(t *testing.T) {
 
 	repo := &shelfRepository{Engine: db}
 
-	columns := []string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}
+	columns := []string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}
 	records := `[{"type":"TXT","name":"_c.profile.example.com","value":"v"}]`
 	mock.ExpectQuery(`FROM\s+shelf`).WillReturnRows(sqlmock.NewRows(columns).
-		AddRow("s-1", "T", nil, "profile.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "pending", "txt_missing", "m", records, 1700000000).
-		AddRow("s-2", "T", nil, "other.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", "", "", "", 0).
-		AddRow("s-3", "T", nil, "broken.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "error", "", "", "{not json", 0))
+		AddRow("s-1", "T", nil, "profile.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", true, false, "", "", "pending", "txt_missing", "m", records, 1700000000).
+		AddRow("s-2", "T", nil, "other.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", true, false, "", "", "", "", "", "", 0).
+		AddRow("s-3", "T", nil, "broken.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", true, false, "", "", "error", "", "", "{not json", 0))
 
 	shelves, err := repo.List()
 	require.NoError(t, err)
@@ -761,8 +763,8 @@ func Test_ShelfRepository_ListDomains_AfterCursor(t *testing.T) {
 
 	mock.ExpectQuery(`WHERE s\.domain IS NOT NULL AND s\.id > \$1 ORDER BY s\.id LIMIT \$2`).
 		WithArgs("cursor-id", 3).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}).
-			AddRow("s-1", "T", nil, "profile.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", "", "", "", 0))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}).
+			AddRow("s-1", "T", nil, "profile.example.com", "", nil, "", "u-1", "alice", false, false, true, "", "", true, false, "", "", "", "", "", "", 0))
 
 	shelves, err := repo.ListDomains("cursor-id", 3)
 	require.NoError(t, err)
@@ -805,7 +807,7 @@ func Test_ShelfRepository_ReadyOnlyQueries(t *testing.T) {
 
 	mock.ExpectQuery(`WHERE s\.domain = \$1 AND s\.domain_state = 'ready'`).
 		WithArgs("profile.example.com").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "title", "path", "domain", "description", "theme", "icon", "user_id", "username", "created_user_based_paths", "no_index", "footer_enabled", "footer_custom_text", "social_links", "social_in_header", "social_in_footer", "favicon_file", "logo_file", "domain_state", "domain_reason", "domain_message", "domain_records", "domain_updated_at"}))
 	shelf, err := repo.GetReadyByDomain("profile.example.com")
 	require.NoError(t, err)
 	require.Nil(t, shelf)

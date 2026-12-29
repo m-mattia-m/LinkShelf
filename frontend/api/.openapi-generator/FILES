@@ -9,6 +9,7 @@ apis/ThemeApi.ts
 apis/UserApi.ts
 apis/index.ts
 docs/AuthApi.md
+docs/ConfigurationBody.md
 docs/DomainRecord.md
 docs/DomainStatus.md
 docs/EmailDeliveryInfo.md
@@ -52,6 +53,7 @@ docs/Shelf.md
 docs/ShelfApi.md
 docs/ShelfBase.md
 docs/SidebarLink.md
+docs/Spacer.md
 docs/Statistic.md
 docs/StatisticApi.md
 docs/Theme.md
@@ -68,6 +70,7 @@ docs/UserLimitsPatch.md
 docs/UserRequestBodyOnlyPassword.md
 docs/VerifyEmailRequest.md
 index.ts
+models/ConfigurationBody.ts
 models/DomainRecord.ts
 models/DomainStatus.ts
 models/EmailDeliveryInfo.ts
@@ -106,6 +109,7 @@ models/SettingUpdateFailure.ts
 models/Shelf.ts
 models/ShelfBase.ts
 models/SidebarLink.ts
+models/Spacer.ts
 models/Statistic.ts
 models/Theme.ts
 models/ThemeBase.ts

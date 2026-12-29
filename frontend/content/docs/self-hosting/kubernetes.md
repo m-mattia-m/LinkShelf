@@ -202,6 +202,25 @@ plausible:
 Mount the directories with `extraVolumes` and `extraVolumeMounts` and point `THEMES_DIRECTORY` and `ASSETS_DIRECTORY`
 at them. See [Themes and assets](/docs/self-hosting/configuration#themes-and-assets).
 
+## Uploaded images
+
+The container's filesystem is read-only, so uploads of shelf logos and favicons need one of these:
+
+- S3: set the [storage options](/docs/self-hosting/configuration#storage), with the keys from a Secret
+- A volume: mount a PersistentVolumeClaim of your own. With `replicaCount > 1` it has to be `ReadWriteMany`
+
+```yaml
+extraVolumes:
+  - name: uploads
+    persistentVolumeClaim:
+      claimName: linkshelf-uploads
+extraVolumeMounts:
+  - name: uploads
+    mountPath: /app/data/uploads
+```
+
+If the pod can't write to the volume, set `podSecurityContext.fsGroup`.
+
 ## Config file
 
 Some settings are awkward as a single variable, e.g. `server.trustedProxies` (a list) or a full `oidc` block.

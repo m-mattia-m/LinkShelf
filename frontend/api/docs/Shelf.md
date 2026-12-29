@@ -11,12 +11,17 @@ Name | Type
 `description` | string
 `domain` | string
 `domainStatus` | [DomainStatus](DomainStatus.md)
+`faviconUrl` | string
 `footerCustomText` | string
 `footerEnabled` | boolean
 `icon` | string
 `id` | string
+`logoUrl` | string
 `noIndex` | boolean
 `path` | string
+`socialInFooter` | boolean
+`socialInHeader` | boolean
+`socialLinks` | { [key: string]: string; }
 `theme` | { [key: string]: string; }
 `themeId` | string
 `themeMissing` | boolean
@@ -36,12 +41,17 @@ const example = {
   "description": null,
   "domain": null,
   "domainStatus": null,
+  "faviconUrl": null,
   "footerCustomText": null,
   "footerEnabled": null,
   "icon": null,
   "id": null,
+  "logoUrl": null,
   "noIndex": null,
   "path": null,
+  "socialInFooter": null,
+  "socialInHeader": null,
+  "socialLinks": null,
   "theme": null,
   "themeId": null,
   "themeMissing": null,

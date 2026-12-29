@@ -5,12 +5,16 @@ All URIs are relative to *http://localhost*
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
 | [**deleteShelf**](ShelfApi.md#deleteshelf) | **DELETE** /v1/shelves/{shelfId} | Delete shelf |
+| [**deleteShelfFavicon**](ShelfApi.md#deleteshelffavicon) | **DELETE** /v1/shelves/{shelfId}/favicon | Remove shelf favicon |
+| [**deleteShelfLogo**](ShelfApi.md#deleteshelflogo) | **DELETE** /v1/shelves/{shelfId}/logo | Remove shelf logo |
 | [**getPublicShelfByDomain**](ShelfApi.md#getpublicshelfbydomain) | **GET** /v1/shelves/by-domain/{domain} | Get public shelf by domain |
 | [**getPublicShelfByPath**](ShelfApi.md#getpublicshelfbypath) | **GET** /v1/shelves/by-path/{path} | Get public shelf by path |
 | [**getPublicShelfByUsernameAndPath**](ShelfApi.md#getpublicshelfbyusernameandpath) | **GET** /v1/shelves/by-user/{username}/{path} | Get public shelf by username and path |
 | [**getShelfById**](ShelfApi.md#getshelfbyid) | **GET** /v1/shelves/{shelfId} | Get shelf by ID |
 | [**listShelves**](ShelfApi.md#listshelves) | **GET** /v1/shelves | List shelves |
 | [**postCreateShelf**](ShelfApi.md#postcreateshelf) | **POST** /v1/shelves | Create shelf |
+| [**putShelfFavicon**](ShelfApi.md#putshelffavicon) | **PUT** /v1/shelves/{shelfId}/favicon | Upload shelf favicon |
+| [**putShelfLogo**](ShelfApi.md#putshelflogo) | **PUT** /v1/shelves/{shelfId}/logo | Upload shelf logo |
 | [**putUpdateShelf**](ShelfApi.md#putupdateshelf) | **PUT** /v1/shelves/{shelfId} | Update shelf |
 
 
@@ -82,6 +86,150 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **204** | No Content |  -  |
+| **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## deleteShelfFavicon
+
+> Shelf deleteShelfFavicon(shelfId)
+
+Remove shelf favicon
+
+Remove the uploaded favicon of a shelf. Only its owner or an admin may do this.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  ShelfApi,
+} from '';
+import type { DeleteShelfFaviconRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // Configure HTTP bearer authorization: bearer
+    accessToken: "YOUR BEARER TOKEN",
+  });
+  const api = new ShelfApi(config);
+
+  const body = {
+    // string
+    shelfId: shelfId_example,
+  } satisfies DeleteShelfFaviconRequest;
+
+  try {
+    const data = await api.deleteShelfFavicon(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **shelfId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**Shelf**](Shelf.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`, `application/problem+json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+| **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## deleteShelfLogo
+
+> Shelf deleteShelfLogo(shelfId)
+
+Remove shelf logo
+
+Remove the uploaded logo of a shelf. Only its owner or an admin may do this.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  ShelfApi,
+} from '';
+import type { DeleteShelfLogoRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // Configure HTTP bearer authorization: bearer
+    accessToken: "YOUR BEARER TOKEN",
+  });
+  const api = new ShelfApi(config);
+
+  const body = {
+    // string
+    shelfId: shelfId_example,
+  } satisfies DeleteShelfLogoRequest;
+
+  try {
+    const data = await api.deleteShelfLogo(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **shelfId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**Shelf**](Shelf.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`, `application/problem+json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
 | **0** | Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
@@ -497,6 +645,156 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **201** | Created |  -  |
+| **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## putShelfFavicon
+
+> Shelf putShelfFavicon(shelfId, file)
+
+Upload shelf favicon
+
+Upload the favicon of a shelf as multipart form field \&quot;file\&quot;: PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  ShelfApi,
+} from '';
+import type { PutShelfFaviconRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // Configure HTTP bearer authorization: bearer
+    accessToken: "YOUR BEARER TOKEN",
+  });
+  const api = new ShelfApi(config);
+
+  const body = {
+    // string
+    shelfId: shelfId_example,
+    // Blob
+    file: BINARY_DATA_HERE,
+  } satisfies PutShelfFaviconRequest;
+
+  try {
+    const data = await api.putShelfFavicon(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **shelfId** | `string` |  | [Defaults to `undefined`] |
+| **file** | `Blob` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**Shelf**](Shelf.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+- **Content-Type**: `multipart/form-data`
+- **Accept**: `application/json`, `application/problem+json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+| **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## putShelfLogo
+
+> Shelf putShelfLogo(shelfId, file)
+
+Upload shelf logo
+
+Upload the logo of a shelf as multipart form field \&quot;file\&quot;: PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  ShelfApi,
+} from '';
+import type { PutShelfLogoRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // Configure HTTP bearer authorization: bearer
+    accessToken: "YOUR BEARER TOKEN",
+  });
+  const api = new ShelfApi(config);
+
+  const body = {
+    // string
+    shelfId: shelfId_example,
+    // Blob
+    file: BINARY_DATA_HERE,
+  } satisfies PutShelfLogoRequest;
+
+  try {
+    const data = await api.putShelfLogo(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **shelfId** | `string` |  | [Defaults to `undefined`] |
+| **file** | `Blob` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**Shelf**](Shelf.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+- **Content-Type**: `multipart/form-data`
+- **Accept**: `application/json`, `application/problem+json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
 | **0** | Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)

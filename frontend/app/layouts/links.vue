@@ -5,7 +5,9 @@ const { t } = useI18n()
 const themeVars = useState<Record<string, string>>('public-shelf-theme-vars', () => ({}))
 
 // Set by ShelfPublicView.vue; defaults to the default footer until it loads.
-const footer = useState<{ enabled: boolean, customText: string }>('public-shelf-footer', () => ({ enabled: true, customText: '' }))
+const footer = useState<{ enabled: boolean, customText: string, socialLinks?: Record<string, string> }>('public-shelf-footer', () => ({ enabled: true, customText: '' }))
+// Social icons in the footer show even when the footer's text is turned off.
+const hasSocials = computed(() => socialEntries(footer.value.socialLinks).length > 0)
 const footerHtml = computed(() => footer.value.customText ? renderRestrictedMarkdown(footer.value.customText) : '')
 
 const rootStyle = computed(() => {
@@ -40,23 +42,29 @@ const rootStyle = computed(() => {
     </main>
 
     <footer
-      v-if="footer.enabled"
-      class="py-6 flex justify-center px-4"
+      v-if="footer.enabled || hasSocials"
+      class="py-6 flex flex-col items-center gap-3 px-4"
     >
-      <!-- eslint-disable vue/no-v-html -- footerHtml only ever contains what renderRestrictedMarkdown produces, see its own doc comment -->
-      <div
-        v-if="footerHtml"
-        class="text-xs text-center opacity-60 hover:opacity-100 transition-opacity [&_a]:underline"
-        v-html="footerHtml"
+      <ShelfSocialIcons
+        :links="footer.socialLinks"
+        size="sm"
       />
-      <!-- eslint-enable vue/no-v-html -->
-      <a
-        v-else
-        href="/"
-        class="text-xs opacity-60 hover:opacity-100 transition-opacity"
-      >
-        {{ t('linkpage.poweredBy') }}
-      </a>
+      <template v-if="footer.enabled">
+        <!-- eslint-disable vue/no-v-html -- footerHtml only ever contains what renderRestrictedMarkdown produces, see its own doc comment -->
+        <div
+          v-if="footerHtml"
+          class="text-xs text-center opacity-60 hover:opacity-100 transition-opacity [&_a]:underline"
+          v-html="footerHtml"
+        />
+        <!-- eslint-enable vue/no-v-html -->
+        <a
+          v-else
+          href="/"
+          class="text-xs opacity-60 hover:opacity-100 transition-opacity"
+        >
+          {{ t('linkpage.poweredBy') }}
+        </a>
+      </template>
     </footer>
   </div>
 </template>

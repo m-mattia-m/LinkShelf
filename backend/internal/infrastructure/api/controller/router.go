@@ -3,6 +3,7 @@ package controller
 import (
 	"backend/internal/config"
 	"backend/internal/domain"
+	"backend/internal/infrastructure/repository"
 	"fmt"
 	"net/http"
 	"strings"
@@ -75,6 +76,7 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 			zap.Bool("serverPortIsChecked", config.Bool("domain.openapi.usePort")))
 	}
 	router.Use(cors.New(corsConfig))
+	router.Use(uploadBodyLimit())
 	api := humagin.New(router, humaConfig)
 	api.UseMiddleware(NewAuthenticationMiddleware(api))
 
@@ -99,6 +101,9 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 	if assetsDir := strings.TrimSpace(config.String("assets.directory")); assetsDir != "" {
 		router.Static(config.String("assets.basePath"), assetsDir)
 	}
+
+	// Uploaded logos and favicons.
+	router.GET(repository.FilesPath+":name", serveFile(svc))
 
 	// --- Auth -----------------------------------------------------------
 	huma.Register(api, huma.Operation{
@@ -383,6 +388,43 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 		Security:      bearerSecurity(),
 	}, DeleteShelf(svc))
 
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodPut,
+		OperationID: "put-shelf-favicon",
+		Summary:     "Upload shelf favicon",
+		Description: "Upload the favicon of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.",
+		Path:        "/v1/shelves/{shelfId}/favicon",
+		Tags:        []string{"Shelf"},
+		Security:    bearerSecurity(),
+	}, UploadShelfImage(svc, repository.ImageFavicon))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodDelete,
+		OperationID: "delete-shelf-favicon",
+		Summary:     "Remove shelf favicon",
+		Description: "Remove the uploaded favicon of a shelf. Only its owner or an admin may do this.",
+		Path:        "/v1/shelves/{shelfId}/favicon",
+		Tags:        []string{"Shelf"},
+		Security:    bearerSecurity(),
+	}, DeleteShelfImage(svc, repository.ImageFavicon))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodPut,
+		OperationID: "put-shelf-logo",
+		Summary:     "Upload shelf logo",
+		Description: "Upload the logo of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.",
+		Path:        "/v1/shelves/{shelfId}/logo",
+		Tags:        []string{"Shelf"},
+		Security:    bearerSecurity(),
+	}, UploadShelfImage(svc, repository.ImageLogo))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodDelete,
+		OperationID: "delete-shelf-logo",
+		Summary:     "Remove shelf logo",
+		Description: "Remove the uploaded logo of a shelf. Only its owner or an admin may do this.",
+		Path:        "/v1/shelves/{shelfId}/logo",
+		Tags:        []string{"Shelf"},
+		Security:    bearerSecurity(),
+	}, DeleteShelfImage(svc, repository.ImageLogo))
+
 	// --- Sections (owner-of-shelf or admin to write; public to read) -----
 	huma.Register(api, huma.Operation{
 		Method:        http.MethodPost,
@@ -577,6 +619,16 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 		Security:    bearerSecurity(),
 		Metadata:    requireAdmin(),
 	}, GetEmailDeliveryInfo(svc))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "get-configuration",
+		Summary:     "Get the applied configuration",
+		Description: "Admin-only, read-only: the configuration the instance runs with, as YAML. Secrets are replaced by *** on the server and never sent.",
+		Path:        "/v1/settings/configuration",
+		Tags:        []string{"Setting"},
+		Security:    bearerSecurity(),
+		Metadata:    requireAdmin(),
+	}, GetConfiguration(svc))
 
 	// --- Statistics (any authenticated user, scoped to their own data) ---
 	huma.Register(api, huma.Operation{

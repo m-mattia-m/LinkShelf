@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,6 +43,8 @@ type ShelfRepository interface {
 	Create(s *model.Shelf) (string, error)
 	Update(s *model.Shelf) error
 	Delete(s *model.Shelf) error
+	// SetImage stores the storage key of a shelf's image, "" removes it.
+	SetImage(shelfId string, kind ImageKind, key string) error
 }
 
 // PathCollision is one shelf out of a group sharing the same path.
@@ -55,6 +58,7 @@ type PathCollision struct {
 // shelfSelect is the shared SELECT for shelf reads, including the owner's username.
 const shelfSelect = `
 		SELECT s.id, s.title, s.path, s.domain, s.description, s.theme_id, s.icon, s.user_id, u.username, s.created_user_based_paths, s.no_index, s.footer_enabled, s.footer_custom_text,
+			s.social_links, s.social_in_header, s.social_in_footer, s.favicon_file, s.logo_file,
 			s.domain_state, s.domain_reason, s.domain_message, s.domain_records, s.domain_updated_at
 		FROM shelf s
 		JOIN "user" u ON u.id = s.user_id
@@ -92,6 +96,7 @@ func scanShelf(scan func(dest ...any) error) (model.Shelf, error) {
 		state    string
 		reason   string
 		message  string
+		social   string
 	)
 
 	err := scan(
@@ -108,6 +113,11 @@ func scanShelf(scan func(dest ...any) error) (model.Shelf, error) {
 		&shelf.NoIndex,
 		&shelf.FooterEnabled,
 		&shelf.FooterCustomText,
+		&social,
+		&shelf.SocialInHeader,
+		&shelf.SocialInFooter,
+		&shelf.FaviconFile,
+		&shelf.LogoFile,
 		&state,
 		&reason,
 		&message,
@@ -127,11 +137,66 @@ func scanShelf(scan func(dest ...any) error) (model.Shelf, error) {
 		shelf.DomainStatus = status
 	}
 
+	shelf.SocialLinks = map[string]string{}
+	if social != "" {
+		// A damaged value only costs the icons, never the shelf.
+		_ = json.Unmarshal([]byte(social), &shelf.SocialLinks)
+	}
+	shelf.FaviconUrl = fileUrl(shelf.FaviconFile)
+	shelf.LogoUrl = fileUrl(shelf.LogoFile)
 	shelf.Path = path.String
 	shelf.Domain = domain.String
 	shelf.ThemeId = themeId.String
 	shelf.Username = username.String
 	return shelf, nil
+}
+
+// FilesPath is the API path uploaded images are served under.
+const FilesPath = "/v1/files/"
+
+func fileUrl(key string) string {
+	if key == "" {
+		return ""
+	}
+	return FilesPath + key
+}
+
+// encodeSocialLinks returns "" when there are none.
+func encodeSocialLinks(links map[string]string) (string, error) {
+	if len(links) == 0 {
+		return "", nil
+	}
+	encoded, err := json.Marshal(links)
+	return string(encoded), err
+}
+
+// ImageKind is a shelf column holding an uploaded image.
+type ImageKind string
+
+const (
+	ImageFavicon ImageKind = "favicon"
+	ImageLogo    ImageKind = "logo"
+)
+
+// SetImage stores the storage key of a shelf's image, "" removes it.
+func (r *shelfRepository) SetImage(shelfId string, kind ImageKind, key string) error {
+	// The column name can't be a parameter, so only known ones are used.
+	var statement string
+	switch kind {
+	case ImageFavicon:
+		statement = `UPDATE shelf SET favicon_file = ? WHERE id = ?`
+	case ImageLogo:
+		statement = `UPDATE shelf SET logo_file = ? WHERE id = ?`
+	default:
+		return fmt.Errorf("unknown image kind %q", kind)
+	}
+
+	query, err := buildSqlStatements(statement)
+	if err != nil {
+		return err
+	}
+	_, err = r.Engine.ExecContext(context.TODO(), query, key, shelfId)
+	return err
 }
 
 func (r *shelfRepository) List() ([]model.Shelf, error) {
@@ -451,8 +516,8 @@ func (r *shelfRepository) ListPathCollisions() ([]PathCollision, error) {
 
 func (r *shelfRepository) Create(s *model.Shelf) (string, error) {
 	query, err := buildSqlStatements(`
-		INSERT INTO shelf (id, title, path, domain, description, theme_id, icon, user_id, created_user_based_paths, no_index, footer_enabled, footer_custom_text)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO shelf (id, title, path, domain, description, theme_id, icon, user_id, created_user_based_paths, no_index, footer_enabled, footer_custom_text, social_links, social_in_header, social_in_footer)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`)
 	if err != nil {
 		return "", err
@@ -463,6 +528,11 @@ func (r *shelfRepository) Create(s *model.Shelf) (string, error) {
 		return "", err
 	}
 	s.Id = generatedShelfId.String()
+
+	social, err := encodeSocialLinks(s.SocialLinks)
+	if err != nil {
+		return "", err
+	}
 
 	_, err = r.Engine.ExecContext(
 		context.TODO(),
@@ -479,6 +549,9 @@ func (r *shelfRepository) Create(s *model.Shelf) (string, error) {
 		s.NoIndex,
 		s.FooterEnabled,
 		s.FooterCustomText,
+		social,
+		s.SocialInHeader,
+		s.SocialInFooter,
 	)
 	if err != nil {
 		return "", err
@@ -503,9 +576,17 @@ func (r *shelfRepository) Update(s *model.Shelf) error {
 			icon = ?,
 			no_index = ?,
 			footer_enabled = ?,
-			footer_custom_text = ?
+			footer_custom_text = ?,
+			social_links = ?,
+			social_in_header = ?,
+			social_in_footer = ?
 		WHERE id = ?
 	`)
+	if err != nil {
+		return err
+	}
+
+	social, err := encodeSocialLinks(s.SocialLinks)
 	if err != nil {
 		return err
 	}
@@ -523,6 +604,9 @@ func (r *shelfRepository) Update(s *model.Shelf) error {
 		s.NoIndex,
 		s.FooterEnabled,
 		s.FooterCustomText,
+		social,
+		s.SocialInHeader,
+		s.SocialInFooter,
 		s.Id,
 	)
 	if err != nil {

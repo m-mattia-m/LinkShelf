@@ -16,6 +16,9 @@ as well as with Docker Compose.
 - **Automated domain setup:** signed webhooks and a token-protected API let an external controller provision DNS
   records, routes and certificates for custom domains. Optional, off by default.
 - **Theming:** 13 built-in themes, user themes, and instance themes from a mounted directory.
+- **Blocks:** text blocks and configurable spacers next to links.
+- **Social icons:** link your profiles under the title or in the footer.
+- **Custom branding:** a logo and favicon per shelf, stored locally or in an S3 bucket.
 - **Admin dashboard:** manage users, moderate themes and edit the About, Imprint, Terms and Privacy pages.
 - **SMTP:** optional mail integration for verification, password reset and invites.
 - **Responsive:** works on desktop and mobile.
@@ -29,9 +32,7 @@ as well as with Docker Compose.
 - **Analytics:** optional built-in, privacy-friendly analytics.
 - **More analytics providers:** further external providers alongside Plausible.
 - **Replica and rollback testing:** thorough testing of multi-replica setups and rollbacks.
-- **Content blocks:** headings, Markdown text, lists and spacers next to links.
-- **Social icons:** a block for linking your social profiles.
-- **Custom branding:** configurable logo and favicon.
+- **More content blocks:** headings and lists next to links.
 - **Enhanced theming:** finer control over colors, fonts and backgrounds.
 - **Multiple paths per domain:** several shelves under different paths of one custom domain.
 
@@ -56,9 +57,10 @@ below for a quick overview.
   (golang-migrate), nothing to run manually.
 - **Rollback:** rolling back the chart rolls back the pods, not the database. It only works if the older version can
   still run on the migrated schema. Rollbacks are not tested yet.
-- **Backup/restore:** all state is in the database (plus the optional mounted themes/assets directories). Back up the
-  database with SQL dumps or your platform's tooling, e.g. CNPG with WAL archiving.
-- **Multiple replicas:** the app is stateless, so `replicaCount > 1` works. Tested briefly with 3 pods, not yet
+- **Backup/restore:** state is in the database and in the upload storage (local directory or S3 bucket), plus the
+  optional mounted themes/assets directories. Back up the database with SQL dumps or your platform's tooling, e.g. CNPG
+  with WAL archiving.
+- **Multiple replicas:** `replicaCount > 1` works if uploads go to S3 or a shared volume. Tested briefly with 3 pods, not yet
   thoroughly.
 
 ## Docs

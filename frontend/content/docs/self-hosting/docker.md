@@ -34,6 +34,9 @@ services:
       # No SMTP? Then turn these off, or new users can't sign in.
       # AUTHENTICATION_EMAILVERIFICATION_ENABLED: false
       # AUTHENTICATION_PASSWORDRESET_ENABLED: false
+    volumes:
+      # Uploaded logos and favicons. Not needed with S3 storage.
+      - linkshelf-uploads:/app/data/uploads
     depends_on:
       # The backend exits if its first DB ping fails, so wait for postgres.
       postgres:
@@ -57,6 +60,7 @@ services:
 
 volumes:
   postgres-data:
+  linkshelf-uploads:
 ```
 
 ```bash
@@ -124,6 +128,11 @@ It overrides the defaults from `config.default.yaml`, environment variables win 
 ## Themes and images
 
 Mount a directory for your own [instance themes and images](/docs/self-hosting/configuration#themes-and-assets).
+
+## Uploaded images
+
+Shelf logos and favicons go to `/app/data/uploads` by default, so mount a volume there as in the compose file above and
+include it in your backups. To use an S3 bucket instead, see [Storage](/docs/self-hosting/configuration#storage).
 
 ## Custom domains for shelves
 

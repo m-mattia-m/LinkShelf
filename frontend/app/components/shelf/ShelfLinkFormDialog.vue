@@ -26,7 +26,7 @@ const form = reactive({
   title: props.link?.title ?? '',
   link: props.link?.link ?? '',
   icon: props.link?.icon ?? '',
-  color: props.link?.color ?? ''
+  color: storedColor(props.link?.color)
 })
 
 watch(open, (isOpen) => {
@@ -34,7 +34,7 @@ watch(open, (isOpen) => {
   form.title = props.link?.title ?? ''
   form.link = props.link?.link ?? ''
   form.icon = props.link?.icon ?? ''
-  form.color = props.link?.color ?? ''
+  form.color = storedColor(props.link?.color)
 })
 
 const schema = computed(() => v.object({
@@ -146,8 +146,9 @@ async function save(close: () => void) {
             class="flex items-center gap-2"
           >
             <UColorPicker
-              v-model="form.color"
+              :model-value="storedColor(form.color) || '#888888'"
               format="hex"
+              @update:model-value="form.color = $event ?? ''"
             />
             <UInput
               v-model="form.color"

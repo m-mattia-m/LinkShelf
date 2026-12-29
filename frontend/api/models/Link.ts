@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Spacer } from './Spacer';
+import {
+    SpacerFromJSON,
+    SpacerFromJSONTyped,
+    SpacerToJSON,
+    SpacerToJSONTyped,
+} from './Spacer';
+
 /**
  * 
  * @export
@@ -26,11 +34,17 @@ export interface Link {
      */
     readonly $schema?: string;
     /**
-     * 
+     * Background of a link, or the color of a spacer line.
      * @type {string}
      * @memberof Link
      */
     color?: string;
+    /**
+     * The text of a text block, a restricted subset of Markdown: bold, italic and links.
+     * @type {string}
+     * @memberof Link
+     */
+    content?: string;
     /**
      * 
      * @type {string}
@@ -44,11 +58,11 @@ export interface Link {
      */
     id: string;
     /**
-     * 
+     * Required for a link.
      * @type {string}
      * @memberof Link
      */
-    link: string;
+    link?: string;
     /**
      * 
      * @type {number}
@@ -62,22 +76,44 @@ export interface Link {
      */
     sectionId: string;
     /**
-     * 
+     * How a spacer looks. Only used for a spacer.
+     * @type {Spacer}
+     * @memberof Link
+     */
+    spacer?: Spacer;
+    /**
+     * Required for a link.
      * @type {string}
      * @memberof Link
      */
-    title: string;
+    title?: string;
+    /**
+     * What the item is. Defaults to link.
+     * @type {string}
+     * @memberof Link
+     */
+    type?: LinkTypeEnum;
 }
+
+
+/**
+ * @export
+ */
+export const LinkTypeEnum = {
+    Link: 'link',
+    Text: 'text',
+    Spacer: 'spacer'
+} as const;
+export type LinkTypeEnum = typeof LinkTypeEnum[keyof typeof LinkTypeEnum];
+
 
 /**
  * Check if a given object implements the Link interface.
  */
 export function instanceOfLink(value: object): value is Link {
     if (!('id' in value) || value['id'] === undefined) return false;
-    if (!('link' in value) || value['link'] === undefined) return false;
     if (!('order' in value) || value['order'] === undefined) return false;
     if (!('sectionId' in value) || value['sectionId'] === undefined) return false;
-    if (!('title' in value) || value['title'] === undefined) return false;
     return true;
 }
 
@@ -93,12 +129,15 @@ export function LinkFromJSONTyped(json: any, ignoreDiscriminator: boolean): Link
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'color': json['color'] == null ? undefined : json['color'],
+        'content': json['content'] == null ? undefined : json['content'],
         'icon': json['icon'] == null ? undefined : json['icon'],
         'id': json['id'],
-        'link': json['link'],
+        'link': json['link'] == null ? undefined : json['link'],
         'order': json['order'],
         'sectionId': json['sectionId'],
-        'title': json['title'],
+        'spacer': json['spacer'] == null ? undefined : SpacerFromJSON(json['spacer']),
+        'title': json['title'] == null ? undefined : json['title'],
+        'type': json['type'] == null ? undefined : json['type'],
     };
 }
 
@@ -114,12 +153,15 @@ export function LinkToJSONTyped(value?: Omit<Link, '$schema'> | null, ignoreDisc
     return {
         
         'color': value['color'],
+        'content': value['content'],
         'icon': value['icon'],
         'id': value['id'],
         'link': value['link'],
         'order': value['order'],
         'sectionId': value['sectionId'],
+        'spacer': SpacerToJSON(value['spacer']),
         'title': value['title'],
+        'type': value['type'],
     };
 }
 

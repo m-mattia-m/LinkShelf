@@ -20,6 +20,7 @@ services:
       - AUTHENTICATION_BOOTSTRAPADMIN_PASSWORD=${LINKSHELF_ADMIN_PASSWORD:?set LINKSHELF_ADMIN_PASSWORD in .env, see CONTRIBUTING.md}
     volumes:
       - ./backend/config.default.yaml:/app/config.default.yaml
+      - linkshelf-uploads:/app/data/uploads
     depends_on:
       # Wait until postgres accepts connections: the backend exits if its first
       # DB ping fails, which happens on a fresh volume without this gate.
@@ -27,3 +28,5 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_healthy
+volumes:
+  linkshelf-uploads:

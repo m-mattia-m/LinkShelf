@@ -92,6 +92,24 @@ type Configuration struct {
 		Directory string `yaml:"directory"`
 		BasePath  string `yaml:"basePath"`
 	} `yaml:"assets"`
+	Storage struct {
+		// Type is "local" (default) or "s3".
+		Type string `yaml:"type"`
+		// MaxUploadBytes limits one uploaded image, 1 MiB by default.
+		MaxUploadBytes int `yaml:"maxUploadBytes"`
+		Local          struct {
+			Directory string `yaml:"directory"`
+		} `yaml:"local"`
+		S3 struct {
+			Endpoint        string `yaml:"endpoint"`
+			Region          string `yaml:"region"`
+			Bucket          string `yaml:"bucket"`
+			Prefix          string `yaml:"prefix"`
+			AccessKeyId     string `yaml:"accessKeyId" json:"-"`
+			SecretAccessKey string `yaml:"secretAccessKey" json:"-"`
+			UsePathStyle    bool   `yaml:"usePathStyle"`
+		} `yaml:"s3"`
+	} `yaml:"storage"`
 	Authentication struct {
 		Type                      string `yaml:"type"`
 		JwtSecret                 string `yaml:"jwtSecret" json:"-"`

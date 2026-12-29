@@ -62,6 +62,12 @@ export interface Shelf {
      * @type {string}
      * @memberof Shelf
      */
+    faviconUrl: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof Shelf
+     */
     footerCustomText: string;
     /**
      * 
@@ -83,6 +89,12 @@ export interface Shelf {
     id: string;
     /**
      * 
+     * @type {string}
+     * @memberof Shelf
+     */
+    logoUrl: string;
+    /**
+     * 
      * @type {boolean}
      * @memberof Shelf
      */
@@ -93,6 +105,24 @@ export interface Shelf {
      * @memberof Shelf
      */
     path: string;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof Shelf
+     */
+    socialInFooter: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof Shelf
+     */
+    socialInHeader: boolean;
+    /**
+     * 
+     * @type {{ [key: string]: string; }}
+     * @memberof Shelf
+     */
+    socialLinks: { [key: string]: string; };
     /**
      * 
      * @type {{ [key: string]: string; }}
@@ -138,12 +168,17 @@ export function instanceOfShelf(value: object): value is Shelf {
     if (!('createdWithUserBasedPaths' in value) || value['createdWithUserBasedPaths'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('domain' in value) || value['domain'] === undefined) return false;
+    if (!('faviconUrl' in value) || value['faviconUrl'] === undefined) return false;
     if (!('footerCustomText' in value) || value['footerCustomText'] === undefined) return false;
     if (!('footerEnabled' in value) || value['footerEnabled'] === undefined) return false;
     if (!('icon' in value) || value['icon'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('logoUrl' in value) || value['logoUrl'] === undefined) return false;
     if (!('noIndex' in value) || value['noIndex'] === undefined) return false;
     if (!('path' in value) || value['path'] === undefined) return false;
+    if (!('socialInFooter' in value) || value['socialInFooter'] === undefined) return false;
+    if (!('socialInHeader' in value) || value['socialInHeader'] === undefined) return false;
+    if (!('socialLinks' in value) || value['socialLinks'] === undefined) return false;
     if (!('theme' in value) || value['theme'] === undefined) return false;
     if (!('themeId' in value) || value['themeId'] === undefined) return false;
     if (!('themeMissing' in value) || value['themeMissing'] === undefined) return false;
@@ -168,12 +203,17 @@ export function ShelfFromJSONTyped(json: any, ignoreDiscriminator: boolean): She
         'description': json['description'],
         'domain': json['domain'],
         'domainStatus': json['domainStatus'] == null ? undefined : DomainStatusFromJSON(json['domainStatus']),
+        'faviconUrl': json['faviconUrl'],
         'footerCustomText': json['footerCustomText'],
         'footerEnabled': json['footerEnabled'],
         'icon': json['icon'],
         'id': json['id'],
+        'logoUrl': json['logoUrl'],
         'noIndex': json['noIndex'],
         'path': json['path'],
+        'socialInFooter': json['socialInFooter'],
+        'socialInHeader': json['socialInHeader'],
+        'socialLinks': json['socialLinks'],
         'theme': json['theme'],
         'themeId': json['themeId'],
         'themeMissing': json['themeMissing'],
@@ -198,12 +238,17 @@ export function ShelfToJSONTyped(value?: Omit<Shelf, '$schema'> | null, ignoreDi
         'description': value['description'],
         'domain': value['domain'],
         'domainStatus': DomainStatusToJSON(value['domainStatus']),
+        'faviconUrl': value['faviconUrl'],
         'footerCustomText': value['footerCustomText'],
         'footerEnabled': value['footerEnabled'],
         'icon': value['icon'],
         'id': value['id'],
+        'logoUrl': value['logoUrl'],
         'noIndex': value['noIndex'],
         'path': value['path'],
+        'socialInFooter': value['socialInFooter'],
+        'socialInHeader': value['socialInHeader'],
+        'socialLinks': value['socialLinks'],
         'theme': value['theme'],
         'themeId': value['themeId'],
         'themeMissing': value['themeMissing'],

@@ -66,6 +66,13 @@ const hadBoth = computed(() => Boolean(props.modelValue?.path && props.modelValu
 // The current host, which a shelf can't claim.
 const ownHost = normalizeShelfDomain(useRequestURL().host)
 
+// The email is stored as mailto:, which nobody wants to edit.
+function editableSocialLinks(links: Record<string, string> | undefined): Record<string, string> {
+  const copy = { ...links }
+  if (copy.email) copy.email = copy.email.replace(/^mailto:/, '')
+  return copy
+}
+
 const form = reactive({
   title: props.modelValue?.title ?? '',
   description: props.modelValue?.description ?? '',
@@ -76,7 +83,10 @@ const form = reactive({
   noIndex: props.modelValue?.noIndex ?? false,
   // New shelves default to showing the default footer.
   footerEnabled: props.modelValue?.footerEnabled ?? true,
-  footerCustomText: props.modelValue?.footerCustomText ?? ''
+  footerCustomText: props.modelValue?.footerCustomText ?? '',
+  socialLinks: editableSocialLinks(props.modelValue?.socialLinks),
+  socialInHeader: props.modelValue?.socialInHeader ?? true,
+  socialInFooter: props.modelValue?.socialInFooter ?? false
 })
 
 // Only the active tab's field is validated.
@@ -177,14 +187,17 @@ watch(
       // Fall back to defaults for shelves missing these fields.
       noIndex: newShelf.noIndex ?? false,
       footerEnabled: newShelf.footerEnabled ?? true,
-      footerCustomText: newShelf.footerCustomText ?? ''
+      footerCustomText: newShelf.footerCustomText ?? '',
+      socialLinks: editableSocialLinks(newShelf.socialLinks),
+      socialInHeader: newShelf.socialInHeader ?? true,
+      socialInFooter: newShelf.socialInFooter ?? false
     })
     mode.value = modeOf(newShelf)
   },
   { immediate: true }
 )
 
-// Sync form → parent
+// Sync form → parent. Immediate, so that an untouched form can be submitted too.
 watch(
   [form, mode],
   () => emit('update:modelValue', {
@@ -192,7 +205,7 @@ watch(
     path: mode.value === 'path' ? form.path.trim() : '',
     domain: mode.value === 'domain' ? normalizeShelfDomain(form.domain) : ''
   }),
-  { deep: true }
+  { deep: true, immediate: true }
 )
 </script>
 
@@ -266,6 +279,38 @@ watch(
         :placeholder="t('linkpage.poweredBy')"
       />
     </UFormField>
+
+    <fieldset class="pt-4">
+      <legend class="text-sm font-medium">
+        {{ t('app.shelf.social.title') }}
+      </legend>
+      <p class="text-sm text-muted">
+        {{ t('app.shelf.social.help') }}
+      </p>
+      <div class="grid gap-2 pt-2 sm:grid-cols-2">
+        <UInput
+          v-for="platform in SOCIAL_PLATFORMS"
+          :key="platform.key"
+          v-model="form.socialLinks[platform.key]"
+          :icon="platform.icon"
+          :placeholder="`${platform.label ?? t(`app.shelf.social.${platform.key}`)}: ${platform.placeholder}`"
+          :aria-label="platform.label ?? t(`app.shelf.social.${platform.key}`)"
+          class="w-full"
+        />
+      </div>
+      <UCheckbox
+        v-model="form.socialInHeader"
+        name="socialInHeader"
+        class="pt-2"
+        :label="t('app.shelf.social.inHeader')"
+      />
+      <UCheckbox
+        v-model="form.socialInFooter"
+        name="socialInFooter"
+        class="pt-2"
+        :label="t('app.shelf.social.inFooter')"
+      />
+    </fieldset>
 
     <UAlert
       v-if="modelValue?.themeMissing"

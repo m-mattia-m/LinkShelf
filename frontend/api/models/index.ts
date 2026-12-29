@@ -1,5 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './ConfigurationBody';
 export * from './DomainRecord';
 export * from './DomainStatus';
 export * from './EmailDeliveryInfo';
@@ -38,6 +39,7 @@ export * from './SettingUpdateFailure';
 export * from './Shelf';
 export * from './ShelfBase';
 export * from './SidebarLink';
+export * from './Spacer';
 export * from './Statistic';
 export * from './Theme';
 export * from './ThemeBase';

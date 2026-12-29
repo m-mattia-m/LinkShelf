@@ -14,6 +14,9 @@ Name | Type
 `icon` | string
 `noIndex` | boolean
 `path` | string
+`socialInFooter` | boolean
+`socialInHeader` | boolean
+`socialLinks` | { [key: string]: string; }
 `themeId` | string
 `title` | string
 
@@ -32,6 +35,9 @@ const example = {
   "icon": null,
   "noIndex": null,
   "path": null,
+  "socialInFooter": null,
+  "socialInHeader": null,
+  "socialLinks": null,
   "themeId": null,
   "title": null,
 } satisfies ShelfBase

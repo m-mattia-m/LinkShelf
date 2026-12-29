@@ -43,6 +43,110 @@ func normalizeLinkURL(value string) (string, error) {
 	return parsed.String(), nil
 }
 
+var spacerColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// Spacer defaults for values a client leaves out.
+const (
+	defaultSpacerThickness = 1
+	defaultSpacerSize      = 48
+	defaultSpacerPercent   = 50
+)
+
+// normalizeBlock validates an item for its type and clears what the type does not use.
+func normalizeBlock(l *model.Link) error {
+	switch l.Type {
+	case model.LinkTypeLink:
+		if strings.TrimSpace(l.Title) == "" {
+			return fmt.Errorf("%w: a link needs a title", ErrInvalidInput)
+		}
+		normalized, err := normalizeLinkURL(l.Link)
+		if err != nil {
+			return err
+		}
+		l.Link, l.Content, l.Spacer = normalized, "", nil
+	case model.LinkTypeText:
+		if strings.TrimSpace(l.Content) == "" {
+			return fmt.Errorf("%w: a text block needs some text", ErrInvalidInput)
+		}
+		l.Title, l.Link, l.Icon, l.Color, l.Spacer = "", "", "", "", nil
+	case model.LinkTypeSpacer:
+		if l.Color != "" && !spacerColorPattern.MatchString(l.Color) {
+			return fmt.Errorf("%w: the color must look like #1a2b3c", ErrInvalidInput)
+		}
+		if err := normalizeSpacer(l); err != nil {
+			return err
+		}
+		l.Title, l.Link, l.Icon, l.Content = "", "", "", ""
+	default:
+		return fmt.Errorf("%w: type must be link, text or spacer", ErrInvalidInput)
+	}
+	return nil
+}
+
+func normalizeSpacer(l *model.Link) error {
+	if l.Spacer == nil {
+		return fmt.Errorf("%w: a spacer needs its settings", ErrInvalidInput)
+	}
+	spacer := *l.Spacer
+	switch spacer.Variant {
+	case "empty":
+		spacer.Orientation, spacer.LineStyle, spacer.Thickness = "", "", 0
+		l.Color = ""
+	case "line":
+		if spacer.Orientation == "" {
+			spacer.Orientation = "horizontal"
+		}
+		if spacer.LineStyle == "" {
+			spacer.LineStyle = "solid"
+		}
+		if spacer.Thickness == 0 {
+			spacer.Thickness = defaultSpacerThickness
+		}
+		if spacer.Orientation != "horizontal" && spacer.Orientation != "vertical" {
+			return fmt.Errorf("%w: orientation must be horizontal or vertical", ErrInvalidInput)
+		}
+		if spacer.LineStyle != "solid" && spacer.LineStyle != "dotted" {
+			return fmt.Errorf("%w: line style must be solid or dotted", ErrInvalidInput)
+		}
+		if spacer.Thickness < 1 || spacer.Thickness > 16 {
+			return fmt.Errorf("%w: thickness must be between 1 and 16", ErrInvalidInput)
+		}
+	default:
+		return fmt.Errorf("%w: a spacer is either empty or a line", ErrInvalidInput)
+	}
+	if err := normalizeSpacerSize(&spacer); err != nil {
+		return err
+	}
+
+	l.Spacer = &spacer
+	return nil
+}
+
+// normalizeSpacerSize runs after the variant and orientation are settled: only a
+// horizontal line has a width that can be a percentage.
+func normalizeSpacerSize(spacer *model.Spacer) error {
+	smallest, largest, fallback := 8, 320, defaultSpacerSize
+	switch spacer.SizeUnit {
+	case "", "px":
+		spacer.SizeUnit = ""
+	case "percent":
+		if spacer.Variant != "line" || spacer.Orientation != "horizontal" {
+			return fmt.Errorf("%w: only a horizontal line can have a width in percent", ErrInvalidInput)
+		}
+		smallest, largest, fallback = 1, 100, defaultSpacerPercent
+	default:
+		return fmt.Errorf("%w: the size unit must be px or percent", ErrInvalidInput)
+	}
+
+	if spacer.Size == 0 {
+		spacer.Size = fallback
+	}
+	if spacer.Size < smallest || spacer.Size > largest {
+		return fmt.Errorf("%w: the spacer size must be between %d and %d", ErrInvalidInput, smallest, largest)
+	}
+	return nil
+}
+
 type LinkService interface {
 	List(shelfId string) ([]model.Link, error)
 	Get(linkId string) (*model.Link, error)
@@ -103,11 +207,12 @@ func (s *linkServiceImpl) Create(callerUserId string, isAdmin bool, u *model.Lin
 		return nil, ErrForbidden
 	}
 
-	normalized, err := normalizeLinkURL(u.Link)
-	if err != nil {
+	if u.Type == "" {
+		u.Type = model.LinkTypeLink
+	}
+	if err := normalizeBlock(u); err != nil {
 		return nil, err
 	}
-	u.Link = normalized
 
 	linkId, err := s.Repository.LinkRepository.Create(u)
 	if err != nil {
@@ -137,11 +242,16 @@ func (s *linkServiceImpl) Update(linkId, callerUserId string, isAdmin bool, link
 		return nil, ErrForbidden
 	}
 
-	normalized, err := normalizeLinkURL(linkRequest.Link)
-	if err != nil {
+	// An update without a type keeps the stored one.
+	if linkRequest.Type == "" {
+		linkRequest.Type = existing.Type
+	}
+	if linkRequest.Type == "" {
+		linkRequest.Type = model.LinkTypeLink
+	}
+	if err := normalizeBlock(linkRequest); err != nil {
 		return nil, err
 	}
-	linkRequest.Link = normalized
 
 	linkRequest.Id = linkId
 	err = s.Repository.LinkRepository.Update(linkRequest)

@@ -42,6 +42,27 @@ assets:
   # Directory of static files (e.g. theme background images) served at basePath. "" disables it.
   directory: ""
   basePath: "/images"
+storage:
+  # Where uploaded shelf logos and favicons are kept: local | s3
+  type: local
+  # Per file, in bytes.
+  maxUploadBytes: 1048576
+  local:
+    # Must be writable and, in a container, mounted as a volume. Replicas must share it.
+    directory: "data/uploads"
+  s3:
+    # Any S3 compatible storage, e.g. http://minio:9000. Empty means AWS.
+    endpoint: ""
+    region: ""
+    bucket: ""
+    # Put in front of every object name, e.g. "linkshelf/".
+    prefix: ""
+    # Empty keys: AWS environment variables or the instance's IAM role.
+    # Set via STORAGE_S3_ACCESSKEYID and STORAGE_S3_SECRETACCESSKEY.
+    accessKeyId: ""
+    secretAccessKey: ""
+    # true for most self-hosted storages such as MinIO.
+    usePathStyle: false
 authentication:
   type: LOCAL # LOCAL # OIDC
   # Required, at least 32 bytes, e.g. `openssl rand -base64 48`. Set via AUTHENTICATION_JWTSECRET.

@@ -76,7 +76,7 @@ func (r *statisticRepository) GetLinkAmount(userId string) (*int, error) {
 	query, err := buildSqlStatements(`
 		SELECT COUNT(*)
 		FROM link
-		WHERE section_id IN (SELECT id FROM section WHERE shelf_id IN (SELECT id FROM shelf WHERE user_id = ?))
+		WHERE type = 'link' AND section_id IN (SELECT id FROM section WHERE shelf_id IN (SELECT id FROM shelf WHERE user_id = ?))
 	`)
 	if err != nil {
 		return nil, err

@@ -4,6 +4,7 @@ import (
 	"backend/internal/infrastructure/mailer"
 	"backend/internal/infrastructure/oidcclient"
 	"backend/internal/infrastructure/repository"
+	"backend/internal/infrastructure/storage"
 )
 
 type Service struct {
@@ -16,6 +17,9 @@ type Service struct {
 	StatisticService         StatisticService
 	AuthService              AuthService
 	EmailVerificationService EmailVerificationService
+	ImageService             ImageService
+	// Storage keeps uploaded images, nil disables uploads.
+	Storage storage.Storage
 	// Events is optional, nil publishes nothing.
 	Events EventPublisher
 }
@@ -32,6 +36,8 @@ func NewService(repository *repository.Repository, oidc *oidcclient.Client, m ma
 	service.StatisticService = NewStatisticService(repository, &service)
 	service.AuthService = NewAuthService(repository, &service, oidc)
 	service.EmailVerificationService = NewEmailVerificationService(repository, &service, m)
+
+	service.ImageService = NewImageService(repository, &service)
 
 	return &service
 }

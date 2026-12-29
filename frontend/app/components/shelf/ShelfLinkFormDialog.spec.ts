@@ -109,4 +109,22 @@ describe('ShelfLinkFormDialog', () => {
 
     expect(scope.getByRole('button', { name: 'Set a color' })).toBeInTheDocument()
   })
+
+  // An unset color can arrive padded with spaces, which must not block saving.
+  it.each(['', '       '])('saves an unchanged link whose color is %j', async (color) => {
+    const link = buildLink({ id: 'link-9', title: 'Same', link: 'https://example.com', color })
+    let received: Record<string, unknown> | undefined
+    server.use(http.put(`${BASE}/v1/links/link-9`, async ({ request }) => {
+      received = await request.json() as Record<string, unknown>
+      return HttpResponse.json(LinkToJSON(link))
+    }))
+    const { emitted, baseElement } = await renderSuspended(ShelfLinkFormDialog, {
+      props: { mode: 'edit', sectionId: 'section-1', link, open: true }
+    })
+
+    await fireEvent.click(within(baseElement as HTMLElement).getByRole('button', { name: 'Submit' }))
+
+    await waitFor(() => expect(emitted().saved).toBeTruthy())
+    expect(received).toMatchObject({ title: 'Same', color: '' })
+  })
 })

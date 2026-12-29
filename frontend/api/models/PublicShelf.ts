@@ -36,6 +36,12 @@ export interface PublicShelf {
      * @type {string}
      * @memberof PublicShelf
      */
+    faviconUrl: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof PublicShelf
+     */
     footerCustomText: string;
     /**
      * 
@@ -57,6 +63,12 @@ export interface PublicShelf {
     id: string;
     /**
      * 
+     * @type {string}
+     * @memberof PublicShelf
+     */
+    logoUrl: string;
+    /**
+     * 
      * @type {boolean}
      * @memberof PublicShelf
      */
@@ -67,6 +79,24 @@ export interface PublicShelf {
      * @memberof PublicShelf
      */
     path: string;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof PublicShelf
+     */
+    socialInFooter: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof PublicShelf
+     */
+    socialInHeader: boolean;
+    /**
+     * 
+     * @type {{ [key: string]: string; }}
+     * @memberof PublicShelf
+     */
+    socialLinks: { [key: string]: string; };
     /**
      * 
      * @type {{ [key: string]: string; }}
@@ -86,12 +116,17 @@ export interface PublicShelf {
  */
 export function instanceOfPublicShelf(value: object): value is PublicShelf {
     if (!('description' in value) || value['description'] === undefined) return false;
+    if (!('faviconUrl' in value) || value['faviconUrl'] === undefined) return false;
     if (!('footerCustomText' in value) || value['footerCustomText'] === undefined) return false;
     if (!('footerEnabled' in value) || value['footerEnabled'] === undefined) return false;
     if (!('icon' in value) || value['icon'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('logoUrl' in value) || value['logoUrl'] === undefined) return false;
     if (!('noIndex' in value) || value['noIndex'] === undefined) return false;
     if (!('path' in value) || value['path'] === undefined) return false;
+    if (!('socialInFooter' in value) || value['socialInFooter'] === undefined) return false;
+    if (!('socialInHeader' in value) || value['socialInHeader'] === undefined) return false;
+    if (!('socialLinks' in value) || value['socialLinks'] === undefined) return false;
     if (!('theme' in value) || value['theme'] === undefined) return false;
     if (!('title' in value) || value['title'] === undefined) return false;
     return true;
@@ -109,12 +144,17 @@ export function PublicShelfFromJSONTyped(json: any, ignoreDiscriminator: boolean
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'description': json['description'],
+        'faviconUrl': json['faviconUrl'],
         'footerCustomText': json['footerCustomText'],
         'footerEnabled': json['footerEnabled'],
         'icon': json['icon'],
         'id': json['id'],
+        'logoUrl': json['logoUrl'],
         'noIndex': json['noIndex'],
         'path': json['path'],
+        'socialInFooter': json['socialInFooter'],
+        'socialInHeader': json['socialInHeader'],
+        'socialLinks': json['socialLinks'],
         'theme': json['theme'],
         'title': json['title'],
     };
@@ -132,12 +172,17 @@ export function PublicShelfToJSONTyped(value?: Omit<PublicShelf, '$schema'> | nu
     return {
         
         'description': value['description'],
+        'faviconUrl': value['faviconUrl'],
         'footerCustomText': value['footerCustomText'],
         'footerEnabled': value['footerEnabled'],
         'icon': value['icon'],
         'id': value['id'],
+        'logoUrl': value['logoUrl'],
         'noIndex': value['noIndex'],
         'path': value['path'],
+        'socialInFooter': value['socialInFooter'],
+        'socialInHeader': value['socialInHeader'],
+        'socialLinks': value['socialLinks'],
         'theme': value['theme'],
         'title': value['title'],
     };

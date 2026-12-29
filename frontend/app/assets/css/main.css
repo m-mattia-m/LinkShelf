@@ -57,3 +57,12 @@
   --ui-text-toned: var(--color-navy-200);
   --ui-text: var(--color-navy-100);
 }
+
+/*
+ * The dashboard is pinned to the window and scrolls inside its panels. A window
+ * scrollbar would only vanish again when a dialog or menu locks scrolling, and
+ * shift the whole dashboard sideways.
+ */
+html:has([data-app-shell]) {
+  overflow: hidden;
+}
