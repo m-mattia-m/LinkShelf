@@ -12,6 +12,13 @@ type PublicShelf struct {
 	NoIndex          bool   `json:"noIndex" bson:"noIndex"`
 	FooterEnabled    bool   `json:"footerEnabled" bson:"footerEnabled"`
 	FooterCustomText string `json:"footerCustomText" bson:"footerCustomText"`
+	// SocialLinks maps a platform to its URL; platforms without one are absent.
+	SocialLinks    map[string]string `json:"socialLinks" bson:"socialLinks"`
+	SocialInHeader bool              `json:"socialInHeader" bson:"socialInHeader"`
+	SocialInFooter bool              `json:"socialInFooter" bson:"socialInFooter"`
+	// FaviconUrl and LogoUrl are paths on the API, "" when nothing is uploaded.
+	FaviconUrl string `json:"faviconUrl" bson:"faviconUrl"`
+	LogoUrl    string `json:"logoUrl" bson:"logoUrl"`
 }
 
 // Domain states reported by an external controller.
@@ -53,19 +60,25 @@ type Shelf struct {
 	DomainUpdatedAt int64 `json:"-" bson:"-"`
 	// ThemeMissing is true when ThemeId is set but the theme no longer exists.
 	ThemeMissing bool `json:"themeMissing" bson:"themeMissing"`
+	// FaviconFile and LogoFile are the storage keys of the uploaded images.
+	FaviconFile string `json:"-" bson:"-"`
+	LogoFile    string `json:"-" bson:"-"`
 }
 
 type ShelfBase struct {
 	Title string `json:"title" bson:"title" required:"true" minLength:"1"`
 	// Exactly one of Path and Domain must be set; ShelfService enforces it.
-	Path             string `json:"path" bson:"path" required:"false" pattern:"^[a-zA-Z0-9-]*$" patternDescription:"letters, numbers, and hyphens only"`
-	Domain           string `json:"domain" bson:"domain" required:"false" doc:"A fully qualified domain name with an optional port, for example profile.example.com. Stored trimmed and lowercased, without a trailing dot or slash and without :80 or :443."`
-	Description      string `json:"description" bson:"description" required:"false"`
-	ThemeId          string `json:"themeId" bson:"themeId" required:"false"`
-	Icon             string `json:"icon" bson:"icon" required:"false"`
-	NoIndex          bool   `json:"noIndex" bson:"noIndex" required:"false" doc:"When true, the shelf's public page asks search engines not to index it. The instance itself, and every other shelf, is unaffected."`
-	FooterEnabled    bool   `json:"footerEnabled" bson:"footerEnabled" required:"false" doc:"Whether the shelf's public page shows a footer at all. Defaults to true - the shelf's public page shows the default \"Powered by LinkShelf\" footer, or FooterCustomText when set."`
-	FooterCustomText string `json:"footerCustomText" bson:"footerCustomText" required:"false" maxLength:"500" doc:"Optional custom text shown in the footer instead of \"Powered by LinkShelf\", when FooterEnabled is true. Rendered as a restricted subset of Markdown: bold, italic, and links only."`
+	Path             string            `json:"path" bson:"path" required:"false" pattern:"^[a-zA-Z0-9-]*$" patternDescription:"letters, numbers, and hyphens only"`
+	Domain           string            `json:"domain" bson:"domain" required:"false" doc:"A fully qualified domain name with an optional port, for example profile.example.com. Stored trimmed and lowercased, without a trailing dot or slash and without :80 or :443."`
+	Description      string            `json:"description" bson:"description" required:"false"`
+	ThemeId          string            `json:"themeId" bson:"themeId" required:"false"`
+	Icon             string            `json:"icon" bson:"icon" required:"false"`
+	NoIndex          bool              `json:"noIndex" bson:"noIndex" required:"false" doc:"When true, the shelf's public page asks search engines not to index it. The instance itself, and every other shelf, is unaffected."`
+	FooterEnabled    bool              `json:"footerEnabled" bson:"footerEnabled" required:"false" doc:"Whether the shelf's public page shows a footer at all. Defaults to true - the shelf's public page shows the default \"Powered by LinkShelf\" footer, or FooterCustomText when set."`
+	SocialLinks      map[string]string `json:"socialLinks,omitempty" bson:"socialLinks" required:"false" doc:"Social profiles by platform: instagram, facebook, linkedin, x, youtube, tiktok, github, threads, bluesky, mastodon, twitch, telegram, email or website. A value is a URL or a username. Empty values are dropped."`
+	SocialInHeader   bool              `json:"socialInHeader" bson:"socialInHeader" required:"false" doc:"Show the social icons under the shelf's title."`
+	SocialInFooter   bool              `json:"socialInFooter" bson:"socialInFooter" required:"false" doc:"Show the social icons in the footer."`
+	FooterCustomText string            `json:"footerCustomText" bson:"footerCustomText" required:"false" maxLength:"500" doc:"Optional custom text shown in the footer instead of \"Powered by LinkShelf\", when FooterEnabled is true. Rendered as a restricted subset of Markdown: bold, italic, and links only."`
 }
 
 type ShelfRequestBody struct {

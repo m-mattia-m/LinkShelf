@@ -68,6 +68,24 @@ export interface ShelfBase {
      */
     path?: string;
     /**
+     * Show the social icons in the footer.
+     * @type {boolean}
+     * @memberof ShelfBase
+     */
+    socialInFooter?: boolean;
+    /**
+     * Show the social icons under the shelf's title.
+     * @type {boolean}
+     * @memberof ShelfBase
+     */
+    socialInHeader?: boolean;
+    /**
+     * Social profiles by platform: instagram, facebook, linkedin, x, youtube, tiktok, github, threads, bluesky, mastodon, twitch, telegram, email or website. A value is a URL or a username. Empty values are dropped.
+     * @type {{ [key: string]: string; }}
+     * @memberof ShelfBase
+     */
+    socialLinks?: { [key: string]: string; };
+    /**
      * 
      * @type {string}
      * @memberof ShelfBase
@@ -107,6 +125,9 @@ export function ShelfBaseFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         'icon': json['icon'] == null ? undefined : json['icon'],
         'noIndex': json['noIndex'] == null ? undefined : json['noIndex'],
         'path': json['path'] == null ? undefined : json['path'],
+        'socialInFooter': json['socialInFooter'] == null ? undefined : json['socialInFooter'],
+        'socialInHeader': json['socialInHeader'] == null ? undefined : json['socialInHeader'],
+        'socialLinks': json['socialLinks'] == null ? undefined : json['socialLinks'],
         'themeId': json['themeId'] == null ? undefined : json['themeId'],
         'title': json['title'],
     };
@@ -130,6 +151,9 @@ export function ShelfBaseToJSONTyped(value?: Omit<ShelfBase, '$schema'> | null, 
         'icon': value['icon'],
         'noIndex': value['noIndex'],
         'path': value['path'],
+        'socialInFooter': value['socialInFooter'],
+        'socialInHeader': value['socialInHeader'],
+        'socialLinks': value['socialLinks'],
         'themeId': value['themeId'],
         'title': value['title'],
     };

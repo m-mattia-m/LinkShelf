@@ -15,6 +15,7 @@
 
 import * as runtime from '../runtime';
 import type {
+  ConfigurationBody,
   EmailDeliveryInfo,
   ErrorModel,
   Setting,
@@ -23,6 +24,8 @@ import type {
   SettingPageBody,
 } from '../models/index';
 import {
+    ConfigurationBodyFromJSON,
+    ConfigurationBodyToJSON,
     EmailDeliveryInfoFromJSON,
     EmailDeliveryInfoToJSON,
     ErrorModelFromJSON,
@@ -53,6 +56,45 @@ export interface PutUpdateSettingsBatchRequest {
  * 
  */
 export class SettingApi extends runtime.BaseAPI {
+
+    /**
+     * Admin-only, read-only: the configuration the instance runs with, as YAML. Secrets are replaced by *** on the server and never sent.
+     * Get the applied configuration
+     */
+    async getConfigurationRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ConfigurationBody>> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/settings/configuration`;
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ConfigurationBodyFromJSON(jsonValue));
+    }
+
+    /**
+     * Admin-only, read-only: the configuration the instance runs with, as YAML. Secrets are replaced by *** on the server and never sent.
+     * Get the applied configuration
+     */
+    async getConfiguration(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConfigurationBody> {
+        const response = await this.getConfigurationRaw(initOverrides);
+        return await response.value();
+    }
 
     /**
      * Admin-only, read-only: the SMTP host and from-address currently configured. SMTP itself is configured exclusively via config, not through this API.

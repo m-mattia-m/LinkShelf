@@ -6,7 +6,9 @@ import (
 	"backend/internal/infrastructure/api/model"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -33,9 +35,55 @@ func NewLinkRepository(engine *sql.DB, table string) (LinkRepository, error) {
 	}, nil
 }
 
+func scanLink(scan func(dest ...any) error) (model.Link, error) {
+	var (
+		link   model.Link
+		spacer string
+	)
+	err := scan(
+		&link.Id,
+		&link.Title,
+		&link.Link,
+		&link.Icon,
+		&link.Color,
+		&link.SectionId,
+		&link.Order,
+		&link.Type,
+		&link.Content,
+		&spacer,
+	)
+	if err != nil {
+		return model.Link{}, err
+	}
+	// The column is CHAR(7), which Postgres pads: an unset color would read as seven spaces.
+	link.Color = strings.TrimSpace(link.Color)
+	if spacer != "" {
+		// A damaged value only costs the spacer's look, never the list.
+		_ = json.Unmarshal([]byte(spacer), &link.Spacer)
+	}
+	return link, nil
+}
+
+// linkType is the type to store, a plain link unless one is set.
+func linkType(l *model.Link) string {
+	if l.Type == "" {
+		return model.LinkTypeLink
+	}
+	return l.Type
+}
+
+// encodeSpacer returns "" for an item without spacer settings.
+func encodeSpacer(spacer *model.Spacer) (string, error) {
+	if spacer == nil {
+		return "", nil
+	}
+	encoded, err := json.Marshal(spacer)
+	return string(encoded), err
+}
+
 func (r *linkRepository) ListByShelfId(id string) ([]model.Link, error) {
 	query, err := buildSqlStatements(`
-		SELECT l.id, l.title, l.link, l.icon, l.color, l.section_id, l."order"
+		SELECT l.id, l.title, l.link, l.icon, l.color, l.section_id, l."order", l.type, l.content, l.spacer_config
 		FROM link l
 		JOIN section s ON l.section_id = s.id
 		WHERE s.shelf_id = ?
@@ -52,16 +100,7 @@ func (r *linkRepository) ListByShelfId(id string) ([]model.Link, error) {
 
 	links := make([]model.Link, 0)
 	for rows.Next() {
-		var link model.Link
-		err := rows.Scan(
-			&link.Id,
-			&link.Title,
-			&link.Link,
-			&link.Icon,
-			&link.Color,
-			&link.SectionId,
-			&link.Order,
-		)
+		link, err := scanLink(rows.Scan)
 		if err != nil {
 			return nil, err
 		}
@@ -77,7 +116,7 @@ func (r *linkRepository) ListByShelfId(id string) ([]model.Link, error) {
 
 func (r *linkRepository) Get(id string) (*model.Link, error) {
 	query, err := buildSqlStatements(`
-		SELECT id, title, link, icon, color, section_id, "order"
+		SELECT id, title, link, icon, color, section_id, "order", type, content, spacer_config
 		FROM link
 		WHERE id = ?
 		LIMIT 1
@@ -88,16 +127,7 @@ func (r *linkRepository) Get(id string) (*model.Link, error) {
 
 	row := r.Engine.QueryRowContext(context.TODO(), query, id)
 
-	var link model.Link
-	err = row.Scan(
-		&link.Id,
-		&link.Title,
-		&link.Link,
-		&link.Icon,
-		&link.Color,
-		&link.SectionId,
-		&link.Order,
-	)
+	link, err := scanLink(row.Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -110,8 +140,8 @@ func (r *linkRepository) Get(id string) (*model.Link, error) {
 
 func (r *linkRepository) Create(l *model.Link) (string, error) {
 	query, err := buildSqlStatements(`
-		INSERT INTO link (id, title, link, icon, color, section_id, "order")
-		VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(o."order"), -1) + 1 FROM link o WHERE o.section_id = ?))
+		INSERT INTO link (id, title, link, icon, color, type, content, spacer_config, section_id, "order")
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(o."order"), -1) + 1 FROM link o WHERE o.section_id = ?))
 	`)
 	if err != nil {
 		return "", err
@@ -123,6 +153,11 @@ func (r *linkRepository) Create(l *model.Link) (string, error) {
 	}
 	l.Id = generatedLinkId.String()
 
+	spacer, err := encodeSpacer(l.Spacer)
+	if err != nil {
+		return "", err
+	}
+
 	_, err = r.Engine.ExecContext(
 		context.TODO(),
 		query,
@@ -131,6 +166,9 @@ func (r *linkRepository) Create(l *model.Link) (string, error) {
 		l.Link,
 		l.Icon,
 		l.Color,
+		linkType(l),
+		l.Content,
+		spacer,
 		l.SectionId,
 		l.SectionId,
 	)
@@ -147,9 +185,17 @@ func (r *linkRepository) Update(l *model.Link) error {
 		SET title = ?,
 			link = ?,
 			icon = ?,
-			color = ?
+			color = ?,
+			type = ?,
+			content = ?,
+			spacer_config = ?
 		WHERE id = ?
 	`)
+	if err != nil {
+		return err
+	}
+
+	spacer, err := encodeSpacer(l.Spacer)
 	if err != nil {
 		return err
 	}
@@ -161,6 +207,9 @@ func (r *linkRepository) Update(l *model.Link) error {
 		l.Link,
 		l.Icon,
 		l.Color,
+		linkType(l),
+		l.Content,
+		spacer,
 		l.Id,
 	)
 	if err != nil {

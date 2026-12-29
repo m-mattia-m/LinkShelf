@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Spacer } from './Spacer';
+import {
+    SpacerFromJSON,
+    SpacerFromJSONTyped,
+    SpacerToJSON,
+    SpacerToJSONTyped,
+} from './Spacer';
+
 /**
  * 
  * @export
@@ -26,11 +34,17 @@ export interface LinkBase {
      */
     readonly $schema?: string;
     /**
-     * 
+     * Background of a link, or the color of a spacer line.
      * @type {string}
      * @memberof LinkBase
      */
     color?: string;
+    /**
+     * The text of a text block, a restricted subset of Markdown: bold, italic and links.
+     * @type {string}
+     * @memberof LinkBase
+     */
+    content?: string;
     /**
      * 
      * @type {string}
@@ -38,11 +52,11 @@ export interface LinkBase {
      */
     icon?: string;
     /**
-     * 
+     * Required for a link.
      * @type {string}
      * @memberof LinkBase
      */
-    link: string;
+    link?: string;
     /**
      * 
      * @type {string}
@@ -50,20 +64,42 @@ export interface LinkBase {
      */
     sectionId: string;
     /**
-     * 
+     * How a spacer looks. Only used for a spacer.
+     * @type {Spacer}
+     * @memberof LinkBase
+     */
+    spacer?: Spacer;
+    /**
+     * Required for a link.
      * @type {string}
      * @memberof LinkBase
      */
-    title: string;
+    title?: string;
+    /**
+     * What the item is. Defaults to link.
+     * @type {string}
+     * @memberof LinkBase
+     */
+    type?: LinkBaseTypeEnum;
 }
+
+
+/**
+ * @export
+ */
+export const LinkBaseTypeEnum = {
+    Link: 'link',
+    Text: 'text',
+    Spacer: 'spacer'
+} as const;
+export type LinkBaseTypeEnum = typeof LinkBaseTypeEnum[keyof typeof LinkBaseTypeEnum];
+
 
 /**
  * Check if a given object implements the LinkBase interface.
  */
 export function instanceOfLinkBase(value: object): value is LinkBase {
-    if (!('link' in value) || value['link'] === undefined) return false;
     if (!('sectionId' in value) || value['sectionId'] === undefined) return false;
-    if (!('title' in value) || value['title'] === undefined) return false;
     return true;
 }
 
@@ -79,10 +115,13 @@ export function LinkBaseFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'color': json['color'] == null ? undefined : json['color'],
+        'content': json['content'] == null ? undefined : json['content'],
         'icon': json['icon'] == null ? undefined : json['icon'],
-        'link': json['link'],
+        'link': json['link'] == null ? undefined : json['link'],
         'sectionId': json['sectionId'],
-        'title': json['title'],
+        'spacer': json['spacer'] == null ? undefined : SpacerFromJSON(json['spacer']),
+        'title': json['title'] == null ? undefined : json['title'],
+        'type': json['type'] == null ? undefined : json['type'],
     };
 }
 
@@ -98,10 +137,13 @@ export function LinkBaseToJSONTyped(value?: Omit<LinkBase, '$schema'> | null, ig
     return {
         
         'color': value['color'],
+        'content': value['content'],
         'icon': value['icon'],
         'link': value['link'],
         'sectionId': value['sectionId'],
+        'spacer': SpacerToJSON(value['spacer']),
         'title': value['title'],
+        'type': value['type'],
     };
 }
 

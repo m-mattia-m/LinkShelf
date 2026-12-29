@@ -35,6 +35,14 @@ export interface DeleteShelfRequest {
     shelfId: string;
 }
 
+export interface DeleteShelfFaviconRequest {
+    shelfId: string;
+}
+
+export interface DeleteShelfLogoRequest {
+    shelfId: string;
+}
+
 export interface GetPublicShelfByDomainRequest {
     domain: string;
 }
@@ -54,6 +62,16 @@ export interface GetShelfByIdRequest {
 
 export interface PostCreateShelfRequest {
     shelfBase: Omit<ShelfBase, '$schema'>;
+}
+
+export interface PutShelfFaviconRequest {
+    shelfId: string;
+    file: Blob;
+}
+
+export interface PutShelfLogoRequest {
+    shelfId: string;
+    file: Blob;
 }
 
 export interface PutUpdateShelfRequest {
@@ -110,6 +128,100 @@ export class ShelfApi extends runtime.BaseAPI {
      */
     async deleteShelf(requestParameters: DeleteShelfRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.deleteShelfRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Remove the uploaded favicon of a shelf. Only its owner or an admin may do this.
+     * Remove shelf favicon
+     */
+    async deleteShelfFaviconRaw(requestParameters: DeleteShelfFaviconRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Shelf>> {
+        if (requestParameters['shelfId'] == null) {
+            throw new runtime.RequiredError(
+                'shelfId',
+                'Required parameter "shelfId" was null or undefined when calling deleteShelfFavicon().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/shelves/{shelfId}/favicon`;
+        urlPath = urlPath.replace(`{${"shelfId"}}`, encodeURIComponent(String(requestParameters['shelfId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShelfFromJSON(jsonValue));
+    }
+
+    /**
+     * Remove the uploaded favicon of a shelf. Only its owner or an admin may do this.
+     * Remove shelf favicon
+     */
+    async deleteShelfFavicon(requestParameters: DeleteShelfFaviconRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Shelf> {
+        const response = await this.deleteShelfFaviconRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Remove the uploaded logo of a shelf. Only its owner or an admin may do this.
+     * Remove shelf logo
+     */
+    async deleteShelfLogoRaw(requestParameters: DeleteShelfLogoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Shelf>> {
+        if (requestParameters['shelfId'] == null) {
+            throw new runtime.RequiredError(
+                'shelfId',
+                'Required parameter "shelfId" was null or undefined when calling deleteShelfLogo().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/shelves/{shelfId}/logo`;
+        urlPath = urlPath.replace(`{${"shelfId"}}`, encodeURIComponent(String(requestParameters['shelfId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShelfFromJSON(jsonValue));
+    }
+
+    /**
+     * Remove the uploaded logo of a shelf. Only its owner or an admin may do this.
+     * Remove shelf logo
+     */
+    async deleteShelfLogo(requestParameters: DeleteShelfLogoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Shelf> {
+        const response = await this.deleteShelfLogoRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**
@@ -369,6 +481,156 @@ export class ShelfApi extends runtime.BaseAPI {
      */
     async postCreateShelf(requestParameters: PostCreateShelfRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Shelf> {
         const response = await this.postCreateShelfRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Upload the favicon of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+     * Upload shelf favicon
+     */
+    async putShelfFaviconRaw(requestParameters: PutShelfFaviconRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Shelf>> {
+        if (requestParameters['shelfId'] == null) {
+            throw new runtime.RequiredError(
+                'shelfId',
+                'Required parameter "shelfId" was null or undefined when calling putShelfFavicon().'
+            );
+        }
+
+        if (requestParameters['file'] == null) {
+            throw new runtime.RequiredError(
+                'file',
+                'Required parameter "file" was null or undefined when calling putShelfFavicon().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        const consumes: runtime.Consume[] = [
+            { contentType: 'multipart/form-data' },
+        ];
+        // @ts-ignore: canConsumeForm may be unused
+        const canConsumeForm = runtime.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): any };
+        let useForm = false;
+        // use FormData to transmit files using content-type "multipart/form-data"
+        useForm = canConsumeForm;
+        if (useForm) {
+            formParams = new FormData();
+        } else {
+            formParams = new URLSearchParams();
+        }
+
+        if (requestParameters['file'] != null) {
+            formParams.append('file', requestParameters['file'] as any);
+        }
+
+
+        let urlPath = `/v1/shelves/{shelfId}/favicon`;
+        urlPath = urlPath.replace(`{${"shelfId"}}`, encodeURIComponent(String(requestParameters['shelfId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: formParams,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShelfFromJSON(jsonValue));
+    }
+
+    /**
+     * Upload the favicon of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+     * Upload shelf favicon
+     */
+    async putShelfFavicon(requestParameters: PutShelfFaviconRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Shelf> {
+        const response = await this.putShelfFaviconRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Upload the logo of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+     * Upload shelf logo
+     */
+    async putShelfLogoRaw(requestParameters: PutShelfLogoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Shelf>> {
+        if (requestParameters['shelfId'] == null) {
+            throw new runtime.RequiredError(
+                'shelfId',
+                'Required parameter "shelfId" was null or undefined when calling putShelfLogo().'
+            );
+        }
+
+        if (requestParameters['file'] == null) {
+            throw new runtime.RequiredError(
+                'file',
+                'Required parameter "file" was null or undefined when calling putShelfLogo().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+        const consumes: runtime.Consume[] = [
+            { contentType: 'multipart/form-data' },
+        ];
+        // @ts-ignore: canConsumeForm may be unused
+        const canConsumeForm = runtime.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): any };
+        let useForm = false;
+        // use FormData to transmit files using content-type "multipart/form-data"
+        useForm = canConsumeForm;
+        if (useForm) {
+            formParams = new FormData();
+        } else {
+            formParams = new URLSearchParams();
+        }
+
+        if (requestParameters['file'] != null) {
+            formParams.append('file', requestParameters['file'] as any);
+        }
+
+
+        let urlPath = `/v1/shelves/{shelfId}/logo`;
+        urlPath = urlPath.replace(`{${"shelfId"}}`, encodeURIComponent(String(requestParameters['shelfId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: formParams,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShelfFromJSON(jsonValue));
+    }
+
+    /**
+     * Upload the logo of a shelf as multipart form field \"file\": PNG, JPEG, GIF, WebP or ICO. Only its owner or an admin may do this.
+     * Upload shelf logo
+     */
+    async putShelfLogo(requestParameters: PutShelfLogoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Shelf> {
+        const response = await this.putShelfLogoRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

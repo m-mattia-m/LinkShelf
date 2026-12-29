@@ -8,12 +8,17 @@ Name | Type
 ------------ | -------------
 `$schema` | string
 `description` | string
+`faviconUrl` | string
 `footerCustomText` | string
 `footerEnabled` | boolean
 `icon` | string
 `id` | string
+`logoUrl` | string
 `noIndex` | boolean
 `path` | string
+`socialInFooter` | boolean
+`socialInHeader` | boolean
+`socialLinks` | { [key: string]: string; }
 `theme` | { [key: string]: string; }
 `title` | string
 
@@ -26,12 +31,17 @@ import type { PublicShelf } from ''
 const example = {
   "$schema": null,
   "description": null,
+  "faviconUrl": null,
   "footerCustomText": null,
   "footerEnabled": null,
   "icon": null,
   "id": null,
+  "logoUrl": null,
   "noIndex": null,
   "path": null,
+  "socialInFooter": null,
+  "socialInHeader": null,
+  "socialLinks": null,
   "theme": null,
   "title": null,
 } satisfies PublicShelf

@@ -57,6 +57,18 @@ async function confirmDeleteSection() {
   }
 }
 
+const blockDialogOpen = ref(false)
+const blockDialogMode = ref<'create' | 'edit'>('create')
+const blockDialogType = ref<'text' | 'spacer'>('text')
+const editingBlock = ref<Link | undefined>()
+
+function openCreateBlock(type: 'text' | 'spacer') {
+  blockDialogMode.value = 'create'
+  blockDialogType.value = type
+  editingBlock.value = undefined
+  blockDialogOpen.value = true
+}
+
 const linkDialogOpen = ref(false)
 const linkDialogMode = ref<'create' | 'edit'>('create')
 const editingLink = ref<Link | undefined>()
@@ -68,9 +80,36 @@ function openCreateLink() {
 }
 
 function openEditLink(link: Link) {
+  if (link.type === 'text' || link.type === 'spacer') {
+    blockDialogMode.value = 'edit'
+    blockDialogType.value = link.type
+    editingBlock.value = link
+    blockDialogOpen.value = true
+    return
+  }
   linkDialogMode.value = 'edit'
   editingLink.value = link
   linkDialogOpen.value = true
+}
+
+function editLabel(link: Link) {
+  return link.type === 'text' || link.type === 'spacer' ? 'app.block.edit' : 'app.link.edit'
+}
+
+function deleteLabel(link: Link) {
+  return link.type === 'text' || link.type === 'spacer' ? 'app.block.delete' : 'app.link.delete'
+}
+
+function blockSummary(link: Link) {
+  if (link.type === 'text') return link.content
+  const spacer = link.spacer
+  if (!spacer || spacer.variant === 'empty') return t('app.block.spacer.variants.empty')
+  return [
+    t(`app.block.spacer.orientations.${spacer.orientation ?? 'horizontal'}`),
+    t(`app.block.spacer.lineStyles.${spacer.lineStyle ?? 'solid'}`),
+    `${spacer.thickness ?? 1} px`,
+    `${spacer.size ?? 48} ${spacer.sizeUnit === 'percent' ? '%' : 'px'}`
+  ].join(' · ')
 }
 
 const deleteLinkOpen = ref(false)
@@ -81,6 +120,11 @@ function openDeleteLink(link: Link) {
   deletingLinkTarget.value = link
   deleteLinkOpen.value = true
 }
+
+const isBlockTarget = computed(() => {
+  const type = deletingLinkTarget.value?.type
+  return type === 'text' || type === 'spacer'
+})
 
 async function confirmDeleteLink() {
   if (!deletingLinkTarget.value) return
@@ -160,6 +204,22 @@ async function confirmDeleteLink() {
             @click="openCreateLink"
           />
           <UButton
+            icon="i-lucide-type"
+            size="xs"
+            :label="t('app.block.text.new')"
+            color="neutral"
+            variant="outline"
+            @click="openCreateBlock('text')"
+          />
+          <UButton
+            icon="i-lucide-separator-horizontal"
+            size="xs"
+            :label="t('app.block.spacer.new')"
+            color="neutral"
+            variant="outline"
+            @click="openCreateBlock('spacer')"
+          />
+          <UButton
             icon="i-lucide-trash-2"
             size="xs"
             color="error"
@@ -199,33 +259,47 @@ async function confirmDeleteLink() {
             class="drag-handle size-4 text-dimmed cursor-grab shrink-0"
             :aria-label="t('app.link.dragToReorder')"
           />
-          <UIcon
-            :name="link.icon || 'i-lucide-link'"
-            class="size-4 shrink-0"
-            :style="{ color: link.color }"
-          />
-          <div class="min-w-0 flex-1">
-            <p class="font-medium truncate">
-              {{ link.title }}
-            </p>
-            <ULink
-              v-if="safeHref(link.link)"
-              :href="safeHref(link.link)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-xs text-dimmed truncate block"
-            >{{ link.link }}</ULink>
-            <span
-              v-else
-              class="text-xs text-dimmed truncate block"
-            >{{ link.link }}</span>
-          </div>
+          <template v-if="link.type === 'text' || link.type === 'spacer'">
+            <UIcon
+              :name="link.type === 'text' ? 'i-lucide-type' : 'i-lucide-separator-horizontal'"
+              class="size-4 shrink-0"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="font-medium truncate">
+                {{ t(link.type === 'text' ? 'app.block.text.title' : 'app.block.spacer.title') }}
+              </p>
+              <span class="text-xs text-dimmed truncate block">{{ blockSummary(link) }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <UIcon
+              :name="link.icon || 'i-lucide-link'"
+              class="size-4 shrink-0"
+              :style="{ color: link.color }"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="font-medium truncate">
+                {{ link.title }}
+              </p>
+              <ULink
+                v-if="safeHref(link.link)"
+                :href="safeHref(link.link)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs text-dimmed truncate block"
+              >{{ link.link }}</ULink>
+              <span
+                v-else
+                class="text-xs text-dimmed truncate block"
+              >{{ link.link }}</span>
+            </div>
+          </template>
           <UButton
             icon="i-lucide-pencil"
             size="xs"
             color="neutral"
             variant="ghost"
-            :aria-label="t('app.link.edit')"
+            :aria-label="t(editLabel(link))"
             @click="openEditLink(link)"
           />
           <UButton
@@ -233,7 +307,7 @@ async function confirmDeleteLink() {
             size="xs"
             color="error"
             variant="ghost"
-            :aria-label="t('app.link.delete')"
+            :aria-label="t(deleteLabel(link))"
             @click="openDeleteLink(link)"
           />
         </div>
@@ -247,6 +321,14 @@ async function confirmDeleteLink() {
       :link="editingLink"
     />
 
+    <ShelfBlockFormDialog
+      v-model:open="blockDialogOpen"
+      :type="blockDialogType"
+      :mode="blockDialogMode"
+      :section-id="section.id"
+      :block="editingBlock"
+    />
+
     <ConfirmDialog
       v-model:open="deleteSectionOpen"
       :title="t('app.section.deleteConfirm.title')"
@@ -257,8 +339,10 @@ async function confirmDeleteLink() {
 
     <ConfirmDialog
       v-model:open="deleteLinkOpen"
-      :title="t('app.link.deleteConfirm.title')"
-      :description="t('app.link.deleteConfirm.description', { title: deletingLinkTarget?.title })"
+      :title="t(isBlockTarget ? 'app.block.deleteConfirm.title' : 'app.link.deleteConfirm.title')"
+      :description="isBlockTarget
+        ? t('app.block.deleteConfirm.description')
+        : t('app.link.deleteConfirm.description', { title: deletingLinkTarget?.title })"
       :loading="deletingLink"
       @confirm="confirmDeleteLink"
     />

@@ -86,3 +86,13 @@ type SettingBatchResponseBody struct {
 type SettingBatchResponse struct {
 	Body SettingBatchResponseBody `json:"body" bson:"body"`
 }
+
+// ConfigurationResponse is the applied configuration, without its secrets.
+type ConfigurationResponse struct {
+	CacheControl string `header:"Cache-Control"`
+	Body         ConfigurationBody
+}
+
+type ConfigurationBody struct {
+	Yaml string `json:"yaml" doc:"The applied configuration as YAML. Every secret is replaced by ***."`
+}

@@ -4,6 +4,8 @@ description: "All LinkShelf configuration options, set in YAML or as environment
 order: 6
 ---
 
+Administrators can see what the instance actually runs with under **Settings → Configuration**. Passwords, tokens, keys and the credentials inside URLs are replaced by `***` on the server, so they never reach the browser. The path of a webhook URL is shown, so don't put a secret there.
+
 ## Configuration Options
 
 All options are available via YAML configuration and can be overwritten via environment variables. Every variable is
@@ -185,6 +187,40 @@ smtp:
   # none | starttls | tls - Mailpit speaks plain SMTP with no TLS at all.
   tlsMode: none
 ```
+
+## Storage
+
+Where uploaded shelf logos and favicons are kept. Each file may be up to `storage.maxUploadBytes` (1 MiB). Visitors
+load them through the backend, so a bucket stays private.
+
+```yaml
+storage:
+  type: local # local | s3
+  maxUploadBytes: 1048576
+  local:
+    directory: "data/uploads"
+```
+
+The local directory has to survive restarts (a volume) and be shared by all replicas.
+
+For S3 or a compatible storage such as MinIO:
+
+```yaml
+storage:
+  type: s3
+  s3:
+    endpoint: "" # empty for AWS, otherwise e.g. http://minio:9000
+    region: eu-central-1
+    bucket: linkshelf
+    prefix: "" # e.g. "uploads/"
+    usePathStyle: false # true for most self-hosted storages
+    accessKeyId: "" # STORAGE_S3_ACCESSKEYID
+    secretAccessKey: "" # STORAGE_S3_SECRETACCESSKEY
+```
+
+Without keys, the AWS environment variables or the instance's IAM role are used. The bucket must already exist, and the
+credentials need to read, write and delete objects in it. A wrong setting only shows up on the first upload. Changing
+the storage type doesn't move files that were uploaded before.
 
 ## Website and SEO
 

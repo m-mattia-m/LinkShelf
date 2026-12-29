@@ -34,9 +34,11 @@ const visibleSections = computed(() =>
 
 const hasAnyLinks = computed(() => links.value.length > 0)
 
+const fileUrl = useFileUrl()
+
 // Shared with layouts/links.vue via useState.
 const themeVars = useState<Record<string, string>>('public-shelf-theme-vars', () => ({}))
-const footer = useState<{ enabled: boolean, customText: string }>('public-shelf-footer', () => ({ enabled: true, customText: '' }))
+const footer = useState<{ enabled: boolean, customText: string, socialLinks?: Record<string, string> }>('public-shelf-footer', () => ({ enabled: true, customText: '' }))
 
 // Black is the DB default, so it means "no override".
 function linkBackgroundStyle(link: Link): Record<string, string> {
@@ -59,7 +61,11 @@ async function load() {
         : await api.shelf.getPublicShelfByPath({ path: props.path ?? '' })
     shelf.value = resolvedShelf
     themeVars.value = resolvedShelf.theme ?? {}
-    footer.value = { enabled: resolvedShelf.footerEnabled ?? true, customText: resolvedShelf.footerCustomText ?? '' }
+    footer.value = {
+      enabled: resolvedShelf.footerEnabled ?? true,
+      customText: resolvedShelf.footerCustomText ?? '',
+      socialLinks: resolvedShelf.socialInFooter ? resolvedShelf.socialLinks : undefined
+    }
 
     const [sectionList, linkList] = await Promise.all([
       api.section.getSections({ shelfId: resolvedShelf.id }),
@@ -78,6 +84,20 @@ onMounted(load)
 
 // Nuxt reuses this component when only the route params change.
 watch(() => [props.username, props.path, props.domain], load)
+
+// The keys match app.vue, so the shelf's favicon replaces the instance's icons.
+useHead({
+  link: computed(() => {
+    const href = fileUrl(shelf.value?.faviconUrl)
+    if (!href) return []
+    return [
+      { key: 'icon-png', rel: 'icon' as const, href },
+      { key: 'icon-svg', rel: 'icon' as const, href },
+      { key: 'icon-shortcut', rel: 'icon' as const, href },
+      { key: 'icon-touch', rel: 'apple-touch-icon' as const, href }
+    ]
+  })
+})
 
 // Only set robots when the shelf opted out of indexing.
 useSeoMeta({
@@ -111,8 +131,14 @@ useSeoMeta({
     </template>
 
     <template v-else-if="shelf">
+      <img
+        v-if="shelf.logoUrl"
+        :src="fileUrl(shelf.logoUrl)"
+        :alt="shelf.title"
+        class="max-h-24 max-w-48 rounded-lg object-contain"
+      >
       <UIcon
-        v-if="shelf.icon"
+        v-else-if="shelf.icon"
         :name="shelf.icon"
         class="size-12"
       />
@@ -126,6 +152,11 @@ useSeoMeta({
         {{ shelf.description }}
       </p>
 
+      <ShelfSocialIcons
+        v-if="shelf.socialInHeader"
+        :links="shelf.socialLinks"
+      />
+
       <template v-if="hasAnyLinks">
         <div
           v-for="section in visibleSections"
@@ -136,24 +167,37 @@ useSeoMeta({
             {{ section.title }}
           </h2>
 
-          <!-- A link that isn't a plain http(s) URL is shown, but not clickable. -->
-          <component
-            :is="safeHref(link.link) ? 'a' : 'div'"
+          <template
             v-for="link in linksBySectionId.get(section.id)"
             :key="link.id"
-            :href="safeHref(link.link)"
-            :target="safeHref(link.link) ? '_blank' : undefined"
-            :rel="safeHref(link.link) ? 'noopener noreferrer' : undefined"
-            class="flex items-center gap-3 rounded-[var(--shelf-link-radius,0.75rem)] px-4 py-3 font-medium text-[var(--shelf-link-text,white)] shadow-sm transition-transform hover:scale-[1.02] bg-[var(--shelf-link-bg,#000)]"
-            :style="linkBackgroundStyle(link)"
           >
-            <UIcon
-              v-if="link.icon"
-              :name="link.icon"
-              class="size-5 shrink-0"
+            <ShelfTextBlock
+              v-if="link.type === 'text'"
+              :content="link.content"
             />
-            <span class="truncate">{{ link.title }}</span>
-          </component>
+            <ShelfSpacer
+              v-else-if="link.type === 'spacer'"
+              :spacer="link.spacer"
+              :color="link.color"
+            />
+            <!-- A link that isn't a plain http(s) URL is shown, but not clickable. -->
+            <component
+              :is="safeHref(link.link) ? 'a' : 'div'"
+              v-else
+              :href="safeHref(link.link)"
+              :target="safeHref(link.link) ? '_blank' : undefined"
+              :rel="safeHref(link.link) ? 'noopener noreferrer' : undefined"
+              class="flex items-center gap-3 rounded-[var(--shelf-link-radius,0.75rem)] px-4 py-3 font-medium text-[var(--shelf-link-text,white)] shadow-sm transition-transform hover:scale-[1.02] bg-[var(--shelf-link-bg,#000)]"
+              :style="linkBackgroundStyle(link)"
+            >
+              <UIcon
+                v-if="link.icon"
+                :name="link.icon"
+                class="size-5 shrink-0"
+              />
+              <span class="truncate">{{ link.title }}</span>
+            </component>
+          </template>
         </div>
       </template>
 

@@ -295,6 +295,20 @@ func (mr *MockShelfRepositoryMockRecorder) SetDomainStatus(shelfId, domain, stat
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetDomainStatus", reflect.TypeOf((*MockShelfRepository)(nil).SetDomainStatus), shelfId, domain, status, now)
 }
 
+// SetImage mocks base method.
+func (m *MockShelfRepository) SetImage(shelfId string, kind repository.ImageKind, key string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetImage", shelfId, kind, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetImage indicates an expected call of SetImage.
+func (mr *MockShelfRepositoryMockRecorder) SetImage(shelfId, kind, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetImage", reflect.TypeOf((*MockShelfRepository)(nil).SetImage), shelfId, kind, key)
+}
+
 // Update mocks base method.
 func (m *MockShelfRepository) Update(s *model.Shelf) error {
 	m.ctrl.T.Helper()

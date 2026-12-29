@@ -40,24 +40,72 @@ green and are collected into the next release. There is no need to create tags o
 
 ## Development Setup
 
+You need Go (version in [backend/go.mod](backend/go.mod)), Node.js 24 or newer and Docker.
+
+### Secrets
+
 The backend refuses to start without a random JWT secret of at least 32 bytes, and there is no default admin. Create a
-`.env` in the repository root once (it is git-ignored); `compose.dev.yaml` reads it and creates the admin
-`admin@linkshelf.local` with that password on the first start:
+`.env` in the repository root once (it is git-ignored):
 
 ```bash
 printf 'LINKSHELF_JWT_SECRET=%s\nLINKSHELF_ADMIN_PASSWORD=%s\n' "$(openssl rand -base64 48)" "$(openssl rand -base64 18)" > .env
 ```
 
-When you run the backend directly (`go run ./cmd/app` in `backend/`), set the same values through
-`AUTHENTICATION_JWTSECRET`, `AUTHENTICATION_BOOTSTRAPADMIN_EMAIL` and `AUTHENTICATION_BOOTSTRAPADMIN_PASSWORD`, or in a
-`backend/config.local.yaml` loaded with `CONFIGURATION_FILE_PATH`.
+`compose.dev.yaml` reads this file and creates the admin `admin@linkshelf.local` with that password on the first start.
+
+### Run from source
+
+Start the dependencies in the repository root (Postgres, MySQL, Mailpit on http://localhost:8025 and Adminer on
+http://localhost:8086):
 
 ```bash
-# start the whole stack (DB + app) in detached mode
-docker compose -f compose.yaml -f compose.dev.yaml up -d
-# if you only want to start the DBs (for development):
 docker compose up -d
+```
 
-# if you want to build a new image:
+Start the backend on http://localhost:8085:
+
+```bash
+cd backend
+source ../.env && AUTHENTICATION_JWTSECRET="$LINKSHELF_JWT_SECRET" AUTHENTICATION_BOOTSTRAPADMIN_EMAIL=admin@linkshelf.local AUTHENTICATION_BOOTSTRAPADMIN_PASSWORD="$LINKSHELF_ADMIN_PASSWORD" go run ./cmd/app
+```
+
+The backend does not read `.env` itself, and only knows its own variable names (`AUTHENTICATION_JWTSECRET`, not
+`LINKSHELF_JWT_SECRET`), so `source ../.env && go run ./cmd/app` fails with `authentication.jwtSecret must be set`.
+
+Alternatively, put your settings in `backend/config.local.yaml` (git-ignored). It only needs the keys that differ from
+[config.default.yaml](backend/config.default.yaml), at least `authentication.jwtSecret`:
+
+```bash
+CONFIGURATION_FILE_PATH=config.local.yaml go run ./cmd/app
+```
+
+Start the frontend on http://localhost:3000, in a second terminal from the repository root:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+### Run the whole stack in containers
+
+```bash
+# DBs and app in detached mode
+docker compose -f compose.yaml -f compose.dev.yaml up -d
+
+# build a new image
 buildah build . --file ./.container/Containerfile --tag linkshelf --label linkshelf --build-arg IMAGE_NAME=linkshelf --build-arg IMAGE_TAG=linkshelf
+```
+
+### Tests
+
+In `backend/`, `make test` runs the unit tests and `make cover-full` mirrors CI, including the tests against real
+Postgres and MySQL (needs Docker). CI requires 80% backend coverage and up-to-date generated code (`go generate ./...`).
+
+In `frontend/`, CI runs:
+
+```bash
+npm run lint
+npm run typecheck
+npm run test:coverage
 ```

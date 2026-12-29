@@ -1,23 +1,13 @@
 <script setup lang="ts">
-import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
+import type { NavigationMenuItem } from '@nuxt/ui'
 import type { SettingPageBody } from '~~/api'
 
+// data-app-shell in the template: the window itself never scrolls here, see main.css.
 const route = useRoute()
-const { t, locale, locales, setLocale } = useI18n()
-const { user, ensureUser } = useCurrentUser()
+const { t } = useI18n()
+const { ensureUser } = useCurrentUser()
 const authStore = useAuthStore()
 const settings = useState<SettingPageBody | null>('settings')
-const router = useRouter()
-
-// @nuxt/ui has no de-CH locale pack, so only code/name are set.
-const availableLocales = computed(() => {
-  const mapped = locales.value.map(l => ({
-    code: l.code,
-    name: l.name ?? l.code
-  }))
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return mapped as any
-})
 
 const items = computed<NavigationMenuItem[][]>(() => [
   [
@@ -49,6 +39,11 @@ const items = computed<NavigationMenuItem[][]>(() => [
             {
               label: t('app.nav.general'),
               to: '/app/settings',
+              exact: true
+            },
+            {
+              label: t('app.settings.configuration.title'),
+              to: '/app/settings/configuration',
               exact: true
             },
             {
@@ -84,50 +79,14 @@ const items = computed<NavigationMenuItem[][]>(() => [
 onMounted(() => {
   ensureUser()
 })
-
-const userLabel = computed(() => {
-  if (!user.value) return ''
-  const name = `${user.value.firstName} ${user.value.lastName}`.trim()
-  return name || user.value.email
-})
-
-async function signOut() {
-  await authStore.logout()
-  await router.push('/auth/sign-in')
-}
-
-const userMenuItems = computed<DropdownMenuItem[][]>(() => [
-  [
-    {
-      label: t('app.nav.accountSettings'),
-      icon: 'i-lucide-user-cog',
-      to: '/app/profile'
-    }
-  ],
-  [
-    {
-      label: t('app.nav.language'),
-      slot: 'language',
-      onSelect: (e: Event) => e.preventDefault()
-    },
-    {
-      label: t('app.nav.darkMode'),
-      slot: 'color-mode',
-      onSelect: (e: Event) => e.preventDefault()
-    }
-  ],
-  [
-    {
-      label: t('auth.userMenu.signOut'),
-      icon: 'i-lucide-log-out',
-      onSelect: signOut
-    }
-  ]
-])
 </script>
 
 <template>
-  <UDashboardGroup class="flex flex-col lg:flex-row">
+  <UDashboardGroup
+    data-app-shell
+    unit="rem"
+    class="flex flex-col lg:flex-row"
+  >
     <UDashboardNavbar class="w-full lg:hidden">
       <UDashboardSidebarToggle />
     </UDashboardNavbar>
@@ -135,18 +94,34 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => [
     <UDashboardSidebar
       collapsible
       resizable
-      :ui="{ footer: 'border-t border-default' }"
+      :default-size="16"
+      :min-size="15"
+      :max-size="22"
+      :ui="{ header: 'h-auto min-h-(--ui-header-height) py-3', footer: 'border-t border-default' }"
     >
-      <template #header="{ collapsed }">
-        <ULink
-          href="/"
-          :class="collapsed ? 'mx-auto' : ''"
+      <template #header="{ collapsed, collapse }">
+        <div
+          class="flex w-full items-center gap-2"
+          :class="collapsed ? 'flex-col' : 'justify-between'"
         >
-          <AppLogo
-            :class="collapsed ? 'size-8' : 'h-9 w-auto'"
-            class="shrink-0"
+          <ULink href="/">
+            <AppLogo
+              :class="collapsed ? 'size-8' : 'h-9 w-auto'"
+              class="shrink-0"
+            />
+          </ULink>
+
+          <!-- On small screens the sidebar is a slide-over with its own close button. -->
+          <UButton
+            :icon="collapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"
+            :aria-label="t(collapsed ? 'app.nav.expandSidebar' : 'app.nav.collapseSidebar')"
+            :title="t(collapsed ? 'app.nav.expandSidebar' : 'app.nav.collapseSidebar')"
+            color="neutral"
+            variant="ghost"
+            class="hidden lg:inline-flex"
+            @click="collapse?.(!collapsed)"
           />
-        </ULink>
+        </div>
       </template>
 
       <template #default="{ collapsed }">
@@ -154,67 +129,24 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => [
           :collapsed="collapsed"
           :items="items[0]"
           orientation="vertical"
+          tooltip
+          popover
         />
 
         <UNavigationMenu
           :collapsed="collapsed"
           :items="items[1]"
           orientation="vertical"
+          tooltip
           class="mt-auto"
         />
       </template>
 
-      <template #footer="{ collapsed }">
-        <UDropdownMenu
-          :items="userMenuItems"
-          class="w-full"
-        >
-          <template #language>
-            <div
-              class="flex w-full items-center justify-between gap-2"
-              @click.stop
-            >
-              <span class="flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-languages"
-                  class="size-4 shrink-0"
-                />
-                <span>Language</span>
-              </span>
-              <ULocaleSelect
-                :model-value="locale"
-                :locales="availableLocales"
-                class="w-32"
-                @update:model-value="setLocale($event as 'en' | 'de' | 'de-CH' | 'es')"
-              />
-            </div>
-          </template>
-
-          <template #color-mode>
-            <div
-              class="flex w-full items-center justify-between gap-2"
-              @click.stop
-            >
-              <span class="flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-sun-moon"
-                  class="size-4 shrink-0"
-                />
-                <span>Dark mode</span>
-              </span>
-              <UColorModeSwitch />
-            </div>
-          </template>
-
-          <UButton
-            :avatar="{ icon: 'i-lucide-user' }"
-            :label="collapsed ? undefined : userLabel"
-            color="neutral"
-            variant="ghost"
-            class="w-full"
-            :block="collapsed"
-          />
-        </UDropdownMenu>
+      <template #footer="{ collapsed, collapse }">
+        <AppUserMenu
+          :collapsed="collapsed"
+          :collapse="collapse"
+        />
       </template>
     </UDashboardSidebar>
 

@@ -30,6 +30,25 @@ before it does.
 - Color: hex like `#588157`. Empty means the theme decides.
 - Order: drag, then **Save order**
 
+## Text blocks and spacers
+
+A section can hold text blocks and spacers next to its links. They are dragged into order like links.
+
+- **Text**: up to 2000 characters. Supports `**bold**`, `*italic*` and `[links](https://example.com)`, nothing else.
+- **Spacer**: empty space, or a horizontal or vertical line. A line is solid or dotted, 1 to 16 px thick, with a width in px or % (horizontal only), in the color
+  you pick or the theme's text color.
+
+## Social links
+
+Fill in a username or a full URL for Instagram, Facebook, LinkedIn, X, YouTube, TikTok, GitHub, Threads, Bluesky,
+Twitch, Telegram, email or a website (Mastodon takes a URL). Only the ones you fill in get an icon. Show them under the
+title, in the footer, or both.
+
+## Logo and favicon
+
+Edit an existing shelf to upload them: PNG, JPEG, GIF, WebP or ICO, up to 1 MB. SVG isn't accepted. The logo replaces
+the shelf's icon, the favicon is the browser tab icon of that shelf's page. Uploads are saved right away.
+
 ## Footer
 
 Shown at the bottom of the public page. Per shelf, one of:
@@ -44,4 +63,4 @@ Turn on **noindex** to ask search engines to skip this shelf. It doesn't affect 
 
 ## Deleting
 
-Deleting a shelf deletes its sections and links too. The dialog shows how many.
+Deleting a shelf deletes its sections, links, blocks and uploaded images too. The dialog shows how many.

@@ -103,8 +103,9 @@ async function download(extension: 'svg' | 'png') {
           <UFormField :label="t('app.link.form.color')">
             <div class="flex items-center gap-2">
               <UColorPicker
-                v-model="color"
+                :model-value="storedColor(color) || '#000000'"
                 format="hex"
+                @update:model-value="color = $event ?? ''"
               />
               <UInput
                 v-model="color"

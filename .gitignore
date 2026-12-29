@@ -34,3 +34,4 @@ backend/coverage*.out
 /tmp
 # Secrets for compose.dev.yaml, see CONTRIBUTING.md.
 /.env
+backend/data/

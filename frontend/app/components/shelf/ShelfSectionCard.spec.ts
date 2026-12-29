@@ -152,7 +152,7 @@ describe('ShelfSectionCard', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Delete section' }))
 
     const scope = within(baseElement as HTMLElement)
-    expect(scope.getByText('This also deletes 2 link(s) in “Doomed Section”. This cannot be undone.')).toBeInTheDocument()
+    expect(scope.getByText('This also deletes 2 item(s) in “Doomed Section”. This cannot be undone.')).toBeInTheDocument()
     await fireEvent.click(scope.getByRole('button', { name: 'Delete', hidden: true }))
 
     await waitFor(() => {
@@ -187,5 +187,16 @@ describe('ShelfSectionCard', () => {
       expect(events).toBeTruthy()
       expect(events![events!.length - 1]).toEqual([reordered])
     })
+  })
+
+  it('names the unit of a spacer in the list', async () => {
+    await renderSuspended(ShelfSectionCard, {
+      props: {
+        section: buildSectionProp(),
+        links: [buildLink({ id: 'link-1', type: 'spacer', spacer: { variant: 'line', size: 50, sizeUnit: 'percent' } })]
+      }
+    })
+
+    expect(screen.getByText(/50 %/)).toBeInTheDocument()
   })
 })

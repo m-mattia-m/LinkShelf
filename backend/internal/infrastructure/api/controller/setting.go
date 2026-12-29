@@ -80,6 +80,20 @@ func GetEmailDeliveryInfo(svc *domain.Service) func(c context.Context, input *st
 	}
 }
 
+// GetConfiguration returns the applied configuration without its secrets. Admin-only.
+func GetConfiguration(svc *domain.Service) func(c context.Context, input *struct{}) (*model.ConfigurationResponse, error) {
+	return func(c context.Context, input *struct{}) (*model.ConfigurationResponse, error) {
+		yaml, err := config.RedactedYAML()
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to read the configuration", err)
+		}
+		return &model.ConfigurationResponse{
+			CacheControl: "no-store",
+			Body:         model.ConfigurationBody{Yaml: yaml},
+		}, nil
+	}
+}
+
 // settingPageFlags returns the config-derived values of the settings page.
 func settingPageFlags(svc *domain.Service) mapper.SettingPageFlags {
 	// LoadConfig already validated the links.

@@ -8,10 +8,13 @@ Name | Type
 ------------ | -------------
 `$schema` | string
 `color` | string
+`content` | string
 `icon` | string
 `link` | string
 `sectionId` | string
+`spacer` | [Spacer](Spacer.md)
 `title` | string
+`type` | string
 
 ## Example
 
@@ -22,10 +25,13 @@ import type { LinkBase } from ''
 const example = {
   "$schema": null,
   "color": null,
+  "content": null,
   "icon": null,
   "link": null,
   "sectionId": null,
+  "spacer": null,
   "title": null,
+  "type": null,
 } satisfies LinkBase
 
 console.log(example)

@@ -7,6 +7,7 @@ import (
 	"backend/internal/infrastructure/mailer"
 	"backend/internal/infrastructure/oidcclient"
 	"backend/internal/infrastructure/repository"
+	"backend/internal/infrastructure/storage"
 	"backend/internal/infrastructure/webhook"
 	"backend/internal/logger"
 	"context"
@@ -64,7 +65,13 @@ func main() {
 		m = mailer.New()
 	}
 
+	files, err := storage.New()
+	if err != nil {
+		zap.L().Fatal(err.Error())
+	}
+
 	svc := domain.NewService(repo, oidcClient, m)
+	svc.Storage = files
 	// Assigned only when there is one: a nil *Dispatcher in the interface would not be nil.
 	if dispatcher := webhook.New(config.WebhookEndpoints()); dispatcher != nil {
 		defer dispatcher.Close()

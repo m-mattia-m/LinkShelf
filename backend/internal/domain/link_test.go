@@ -205,6 +205,7 @@ func Test_Unit_Link_Update_Success_Owner(t *testing.T) {
 
 	updateRequest := &model.Link{
 		LinkBase: model.LinkBase{
+			Type:      "link",
 			Title:     "link-title-test-updated",
 			Link:      "https://updated.example.com",
 			SectionId: "section-uuid-test",
@@ -419,14 +420,14 @@ func Test_Unit_Link_Create_Stores_NormalizedURL(t *testing.T) {
 	svc := NewMockService(t)
 	defer svc.Ctrl.Finish()
 
-	linkRequest := &model.Link{LinkBase: model.LinkBase{Link: "example.com/path", SectionId: "section-uuid-test"}}
+	linkRequest := &model.Link{LinkBase: model.LinkBase{Title: "t", Link: "example.com/path", SectionId: "section-uuid-test"}}
 
 	svc.SectionRepository.EXPECT().Get("section-uuid-test").
 		Return(&model.Section{Id: "section-uuid-test", SectionBase: model.SectionBase{ShelfId: "shelf-uuid-test"}}, nil)
 	svc.ShelfRepository.EXPECT().Get("shelf-uuid-test").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "shelf-uuid-test"}, UserId: "user-uuid-test"}, nil)
 	svc.LinkRepository.EXPECT().
-		Create(&model.Link{LinkBase: model.LinkBase{Link: "https://example.com/path", SectionId: "section-uuid-test"}}).
+		Create(&model.Link{LinkBase: model.LinkBase{Type: "link", Title: "t", Link: "https://example.com/path", SectionId: "section-uuid-test"}}).
 		Return("link-uuid-test", nil)
 	svc.LinkRepository.EXPECT().Get("link-uuid-test").
 		Return(&model.Link{Id: "link-uuid-test", LinkBase: model.LinkBase{Link: "https://example.com/path"}}, nil)
@@ -467,13 +468,13 @@ func Test_Unit_Link_Update_Stores_NormalizedURL(t *testing.T) {
 	svc.ShelfRepository.EXPECT().Get("shelf-uuid-test").
 		Return(&model.Shelf{PublicShelf: model.PublicShelf{Id: "shelf-uuid-test"}, UserId: "user-uuid-test"}, nil)
 	svc.LinkRepository.EXPECT().
-		Update(&model.Link{Id: linkId, LinkBase: model.LinkBase{Link: "https://example.com", SectionId: "section-uuid-test"}}).
+		Update(&model.Link{Id: linkId, LinkBase: model.LinkBase{Type: "link", Title: "t", Link: "https://example.com", SectionId: "section-uuid-test"}}).
 		Return(nil)
 	svc.LinkRepository.EXPECT().Get(linkId).
 		Return(&model.Link{Id: linkId, LinkBase: model.LinkBase{Link: "https://example.com"}}, nil)
 
 	link, err := svc.Service.LinkService.Update(linkId, "user-uuid-test", false,
-		&model.Link{LinkBase: model.LinkBase{Link: "example.com", SectionId: "section-uuid-test"}})
+		&model.Link{LinkBase: model.LinkBase{Title: "t", Link: "example.com", SectionId: "section-uuid-test"}})
 
 	require.NoError(t, err)
 	require.Equal(t, "https://example.com", link.Link)

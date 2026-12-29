@@ -28,10 +28,10 @@ useHead(() => ({
     { name: 'theme-color', content: '#1D3557' }
   ],
   link: [
-    { rel: 'icon', type: 'image/png', href: '/favicon-96x96.png', sizes: '96x96' },
-    { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' },
-    { rel: 'shortcut icon', href: '/favicon.ico' },
-    { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+    { key: 'icon-png', rel: 'icon', type: 'image/png', href: '/favicon-96x96.png', sizes: '96x96' },
+    { key: 'icon-svg', rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' },
+    { key: 'icon-shortcut', rel: 'shortcut icon', href: '/favicon.ico' },
+    { key: 'icon-touch', rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
     { rel: 'manifest', href: '/site.webmanifest' },
     ...(isMainHost ? [{ rel: 'canonical' as const, href: absolute(route.path) }] : [])
   ],

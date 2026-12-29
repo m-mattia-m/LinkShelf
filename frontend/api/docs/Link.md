@@ -8,12 +8,15 @@ Name | Type
 ------------ | -------------
 `$schema` | string
 `color` | string
+`content` | string
 `icon` | string
 `id` | string
 `link` | string
 `order` | number
 `sectionId` | string
+`spacer` | [Spacer](Spacer.md)
 `title` | string
+`type` | string
 
 ## Example
 
@@ -24,12 +27,15 @@ import type { Link } from ''
 const example = {
   "$schema": null,
   "color": null,
+  "content": null,
   "icon": null,
   "id": null,
   "link": null,
   "order": null,
   "sectionId": null,
+  "spacer": null,
   "title": null,
+  "type": null,
 } satisfies Link
 
 console.log(example)

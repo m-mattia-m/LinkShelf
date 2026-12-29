@@ -113,6 +113,26 @@ describe('ShelfFormDialog', () => {
     expect(emitted().saved![0]).toEqual([updated])
   })
 
+  it('submits an existing shelf without any field being changed', async () => {
+    const shelf = buildShelfProp()
+    let receivedBody: Record<string, unknown> | undefined
+    server.use(http.put(`${BASE}/v1/shelves/:shelfId`, async ({ request }) => {
+      receivedBody = await request.json() as Record<string, unknown>
+      return HttpResponse.json(ShelfToJSON(shelf))
+    }))
+
+    const { emitted, baseElement } = await renderSuspended(ShelfFormDialog, {
+      props: { mode: 'edit', shelf, open: true }
+    })
+
+    await fireEvent.click(within(baseElement as HTMLElement).getByRole('button', { name: 'Submit' }))
+
+    await waitFor(() => {
+      expect(emitted().saved).toBeTruthy()
+    })
+    expect(receivedBody).toMatchObject({ title: 'My Shelf', path: 'my-shelf' })
+  })
+
   it('does not submit when the form fails validation', async () => {
     let postCalled = false
     server.use(http.post(`${BASE}/v1/shelves`, () => {

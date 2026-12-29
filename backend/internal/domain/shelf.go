@@ -278,6 +278,12 @@ func (s *shelfServiceImpl) Create(callerUserId string, shelfRequest *model.Shelf
 		return "", err
 	}
 
+	social, err := normalizeSocialLinks(shelfRequest.SocialLinks)
+	if err != nil {
+		return "", err
+	}
+	shelfRequest.SocialLinks = social
+
 	shelfRequest.UserId = callerUserId
 	// Stamped here, never taken from the client, and left alone by Update.
 	shelfRequest.CreatedWithUserBasedPaths = config.Bool("app.userBasedPaths")
@@ -317,6 +323,12 @@ func (s *shelfServiceImpl) Update(shelfId, callerUserId string, isAdmin bool, sh
 		return nil, err
 	}
 
+	social, err := normalizeSocialLinks(shelfRequest.SocialLinks)
+	if err != nil {
+		return nil, err
+	}
+	shelfRequest.SocialLinks = social
+
 	shelfRequest.Id = shelfId
 	err = s.Repository.ShelfRepository.Update(shelfRequest)
 	if err != nil {
@@ -341,6 +353,7 @@ func (s *shelfServiceImpl) Delete(shelfRequest *model.Shelf) error {
 		return err
 	}
 	s.Domain.publishDomainChanged(shelfRequest.Id, shelfRequest.UserId, "", shelfRequest.Domain)
+	s.Domain.deleteFiles(shelfRequest.FaviconFile, shelfRequest.LogoFile)
 	return nil
 }
 
