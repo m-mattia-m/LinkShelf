@@ -1,10 +1,16 @@
-import { registerEndpoint, renderSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, renderSuspended } from '@nuxt/test-utils/runtime'
 import { fireEvent, screen, waitFor, within } from '@testing-library/vue'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import IconPicker from './IconPicker.vue'
+
+// The icon list is a static file fetched with $fetch. The import is mocked,
+// since how the test environment routes $fetch differs between its versions.
+const { fetchIcons } = vi.hoisted(() => ({ fetchIcons: vi.fn() }))
+mockNuxtImport('$fetch', () => fetchIcons)
 
 beforeEach(() => {
   useState<string[]>('icon-picker-names').value = []
+  fetchIcons.mockReset()
 })
 
 async function openPicker(baseElement: HTMLElement) {
@@ -37,10 +43,10 @@ describe('IconPicker', () => {
   })
 
   it('fetches and displays the icon list when opened', async () => {
-    registerEndpoint('/icon-names.json', () => ({
+    fetchIcons.mockResolvedValue({
       'lucide': ['i-lucide-anchor', 'i-lucide-apple'],
       'simple-icons': ['i-simple-icons-github']
-    }))
+    })
 
     const { baseElement } = await renderSuspended(IconPicker, { props: { modelValue: '' } })
     const scope = await openPicker(baseElement as HTMLElement)
@@ -48,15 +54,11 @@ describe('IconPicker', () => {
     expect(await scope.findByTitle('i-lucide-anchor')).toBeInTheDocument()
     expect(scope.getByTitle('i-lucide-apple')).toBeInTheDocument()
     expect(scope.getByTitle('i-simple-icons-github')).toBeInTheDocument()
+    expect(fetchIcons).toHaveBeenCalledWith('/icon-names.json')
   })
 
   it('shows an error message when the icon list fails to load', async () => {
-    registerEndpoint('/icon-names.json', {
-      method: 'GET',
-      handler: () => {
-        throw createError({ statusCode: 500, statusMessage: 'Server error' })
-      }
-    })
+    fetchIcons.mockRejectedValue(new Error('Server error'))
 
     const { baseElement } = await renderSuspended(IconPicker, { props: { modelValue: '' } })
     const scope = await openPicker(baseElement as HTMLElement)
