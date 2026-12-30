@@ -38,6 +38,7 @@ func Test_RealDB_ShelfRepository_CRUD(t *testing.T) {
 	require.Equal(t, "My Shelf", fetched.Title)
 	require.Equal(t, "", fetched.Path, "an unset path must read back as empty string, not NULL/garbage")
 	require.Equal(t, "", fetched.Domain)
+	require.Equal(t, "", fetched.DomainId)
 
 	fetched.Title = "Renamed"
 	fetched.Path = "renamed-path"
@@ -75,7 +76,7 @@ func Test_RealDB_ShelfRepository_UnsetPathAndDomain_AllowMultiple(t *testing.T) 
 	require.NoError(t, err)
 	id2, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "B"}, UserId: userId})
 	require.NoError(t, err)
-	require.NotEqual(t, id1, id2, "two shelves with no path/domain must both be creatable")
+	require.NotEqual(t, id1, id2, "two shelves with no path must both be creatable")
 }
 
 func Test_RealDB_ShelfRepository_DuplicatePath_IsRejected(t *testing.T) {
@@ -90,153 +91,143 @@ func Test_RealDB_ShelfRepository_DuplicatePath_IsRejected(t *testing.T) {
 	require.Error(t, err, "a second shelf with the same non-empty path must be rejected by the DB's unique constraint")
 }
 
-func Test_RealDB_ShelfRepository_DuplicateDomain_IsAllowedUntilBothAreReady(t *testing.T) {
+func realDBDomain(t *testing.T, userId, name string) *model.Domain {
+	t.Helper()
+	domain := &model.Domain{UserId: userId, Name: name}
+	_, err := TestRepository.CustomDomainRepository.Create(domain)
+	require.NoError(t, err)
+	return domain
+}
+
+func Test_RealDB_ShelfRepository_PathsOnADomain(t *testing.T) {
 	repo := TestRepository.ShelfRepository
 	userId := realDBTestUser(t)
-	domain := "taken-" + uuid.NewString() + ".example.com"
+	domain := realDBDomain(t, userId, "paths-"+uuid.NewString()+".example.com")
+	other := realDBDomain(t, userId, "other-"+uuid.NewString()+".example.com")
+
+	create := func(domainId, path string) (string, error) {
+		return repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "T", Path: path}, DomainId: domainId, UserId: userId})
+	}
+
+	root, err := create(domain.Id, "")
+	require.NoError(t, err)
+	_, err = create(domain.Id, "")
+	require.Error(t, err, "only one shelf can be the root")
+
+	music, err := create(domain.Id, "Music")
+	require.NoError(t, err)
+	_, err = create(domain.Id, "music")
+	require.Error(t, err, "paths on a domain are unique regardless of case")
+
+	// The same places are free on another domain and on the instance.
+	_, err = create(other.Id, "")
+	require.NoError(t, err)
+	_, err = create(other.Id, "music")
+	require.NoError(t, err)
+	instance := "music-" + uuid.NewString()
+	_, err = create("", instance)
+	require.NoError(t, err)
+	_, err = create(domain.Id, instance)
+	require.NoError(t, err)
+
+	found, err := repo.GetByDomain(domain.Name, "", false)
+	require.NoError(t, err)
+	require.Equal(t, root, found.Id)
+	require.Equal(t, domain.Name, found.Domain)
+	require.Equal(t, domain.Id, found.DomainId)
+
+	found, err = repo.GetByDomain(domain.Name, "MUSIC", false)
+	require.NoError(t, err)
+	require.Equal(t, music, found.Id)
+
+	found, err = repo.GetByDomain(domain.Name, "", true)
+	require.NoError(t, err)
+	require.Nil(t, found, "not ready yet")
+
+	for path, excluded := range map[string]string{"": root, "music": music} {
+		taken, err := repo.PathInUseOnDomain(domain.Id, path, "")
+		require.NoError(t, err)
+		require.True(t, taken, path)
+		taken, err = repo.PathInUseOnDomain(domain.Id, path, excluded)
+		require.NoError(t, err)
+		require.False(t, taken, "a shelf doesn't conflict with itself")
+	}
+
+	// A domain path is not an instance path.
+	byPath, err := repo.GetByPath("Music")
+	require.NoError(t, err)
+	require.Nil(t, byPath)
+}
+
+func Test_RealDB_CustomDomainRepository(t *testing.T) {
+	repo := TestRepository.CustomDomainRepository
+	userId, otherId := realDBTestUser(t), realDBTestUser(t)
+	name := "claimed-" + uuid.NewString() + ".example.com"
 	ready := model.DomainStatus{State: model.DomainStateReady, Records: []model.DomainRecord{}}
 
-	first, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "First"}, Domain: domain, UserId: userId})
-	require.NoError(t, err)
-	second, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Second"}, Domain: domain, UserId: userId})
-	require.NoError(t, err, "a saved domain is a claim, many shelves may claim it")
+	first := realDBDomain(t, userId, name)
+	_, err := repo.Create(&model.Domain{UserId: userId, Name: name})
+	require.Error(t, err, "one account has a domain once")
+	second := realDBDomain(t, otherId, name)
 
-	updated, err := repo.SetDomainStatus(first, domain, ready, 1)
+	fetched, err := repo.Get(first.Id)
 	require.NoError(t, err)
-	require.True(t, updated)
-
-	_, err = repo.SetDomainStatus(second, domain, ready, 1)
-	require.Error(t, err, "a second ready shelf on the same domain must be rejected by the DB's unique index")
-
-	// The loser can still hold any other state.
-	updated, err = repo.SetDomainStatus(second, domain, model.DomainStatus{State: model.DomainStateError, Reason: "taken", Records: []model.DomainRecord{}}, 2)
-	require.NoError(t, err)
-	require.True(t, updated)
-
-	found, err := repo.GetReadyByDomain(domain)
-	require.NoError(t, err)
-	require.Equal(t, first, found.Id)
-	require.Equal(t, model.DomainStateReady, found.DomainStatus.State)
-
-	inUse, err := repo.DomainReadyInUse(domain, first)
-	require.NoError(t, err)
-	require.False(t, inUse, "the ready shelf itself is excluded")
-	inUse, err = repo.DomainReadyInUse(domain, second)
-	require.NoError(t, err)
-	require.True(t, inUse)
-}
-
-func Test_RealDB_ShelfRepository_DomainStatus_RoundTripAndReset(t *testing.T) {
-	repo := TestRepository.ShelfRepository
-	userId := realDBTestUser(t)
-	domain := "status-" + uuid.NewString() + ".example.com"
-
-	id, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Status"}, Domain: domain, UserId: userId})
-	require.NoError(t, err)
-
-	fetched, err := repo.Get(id)
-	require.NoError(t, err)
-	require.Nil(t, fetched.DomainStatus, "nothing reported yet")
+	require.Nil(t, fetched.Status, "nothing reported yet")
 
 	status := model.DomainStatus{State: model.DomainStatePending, Reason: "txt_missing", Message: "set it",
-		Records: []model.DomainRecord{{Type: "TXT", Name: "_c." + domain, Value: "linkshelf-verification=abc"}}}
-	updated, err := repo.SetDomainStatus(id, domain, status, 1700000000)
+		Records: []model.DomainRecord{{Type: "TXT", Name: "_c." + name, Value: "v"}}}
+	updated, err := repo.SetStatus(first.Id, name, status, 1700000000)
 	require.NoError(t, err)
 	require.True(t, updated)
-
-	fetched, err = repo.Get(id)
+	fetched, err = repo.Get(first.Id)
 	require.NoError(t, err)
-	require.Equal(t, &status, fetched.DomainStatus)
-	require.EqualValues(t, 1700000000, fetched.DomainUpdatedAt)
+	require.Equal(t, &status, fetched.Status)
+	require.EqualValues(t, 1700000000, fetched.UpdatedAt)
 
-	updated, err = repo.SetDomainStatus(id, "other-"+domain, status, 1)
+	updated, err = repo.SetStatus(first.Id, "other-"+name, status, 1)
 	require.NoError(t, err)
-	require.False(t, updated, "a stale domain never matches")
+	require.False(t, updated)
 
-	// Updating the shelf without touching the domain keeps the status.
-	fetched.Title = "Renamed"
-	require.NoError(t, repo.Update(fetched))
-	fetched, err = repo.Get(id)
-	require.NoError(t, err)
-	require.NotNil(t, fetched.DomainStatus)
-
-	// Changing the domain resets it.
-	fetched.Domain = "changed-" + domain
-	require.NoError(t, repo.Update(fetched))
-	fetched, err = repo.Get(id)
-	require.NoError(t, err)
-	require.Nil(t, fetched.DomainStatus)
-
-	// ... and so does clearing it.
-	updated, err = repo.SetDomainStatus(id, fetched.Domain, status, 1)
+	updated, err = repo.SetStatus(first.Id, name, ready, 2)
 	require.NoError(t, err)
 	require.True(t, updated)
-	fetched.Domain, fetched.Path = "", "path-"+uuid.NewString()
-	require.NoError(t, repo.Update(fetched))
-	fetched, err = repo.Get(id)
-	require.NoError(t, err)
-	require.Nil(t, fetched.DomainStatus)
-}
+	_, err = repo.SetStatus(second.Id, name, ready, 2)
+	require.Error(t, err, "only one account can be ready on a name")
 
-func Test_RealDB_ShelfRepository_ListDomains_IsOrderedAndPaged(t *testing.T) {
-	repo := TestRepository.ShelfRepository
-	userId := realDBTestUser(t)
-
-	var ids []string
-	for i := 0; i < 3; i++ {
-		id, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Listed"}, Domain: "listed-" + uuid.NewString() + ".example.com", UserId: userId})
-		require.NoError(t, err)
-		ids = append(ids, id)
-	}
-	_, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "No domain", Path: "nodomain-" + uuid.NewString()}, UserId: userId})
-	require.NoError(t, err)
-
-	page, err := repo.ListDomains(ids[0], 2)
-	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(page), 2)
-	require.Equal(t, ids[1], page[0].Id)
-	require.Equal(t, ids[2], page[1].Id)
-	for _, shelf := range page {
-		require.NotEmpty(t, shelf.Domain, "shelves without a domain are not listed")
-	}
-}
-
-func Test_RealDB_ShelfRepository_GetByDomain(t *testing.T) {
-	repo := TestRepository.ShelfRepository
-	userId := realDBTestUser(t)
-	domain := "lookup-" + uuid.NewString() + ".example.com"
-
-	id, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Domain shelf"}, Domain: domain, UserId: userId})
-	require.NoError(t, err)
-
-	found, err := repo.GetByDomain(domain)
-	require.NoError(t, err)
-	require.NotNil(t, found)
-	require.Equal(t, id, found.Id)
-	require.Empty(t, found.Path, "a domain-only shelf has no path")
-
-	missing, err := repo.GetByDomain("nobody-" + uuid.NewString() + ".example.com")
-	require.NoError(t, err)
-	require.Nil(t, missing)
-}
-
-func Test_RealDB_ShelfRepository_DomainInUse(t *testing.T) {
-	repo := TestRepository.ShelfRepository
-	userId := realDBTestUser(t)
-	domain := "inuse-" + uuid.NewString() + ".example.com:9443"
-
-	id, err := repo.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Domain shelf"}, Domain: domain, UserId: userId})
-	require.NoError(t, err)
-
-	inUse, err := repo.DomainInUse(domain, "")
-	require.NoError(t, err)
-	require.True(t, inUse, "any shelf counts when no shelf is excluded")
-
-	inUse, err = repo.DomainInUse(domain, id)
-	require.NoError(t, err)
-	require.False(t, inUse, "a shelf doesn't conflict with itself")
-
-	inUse, err = repo.DomainInUse("free-"+uuid.NewString()+".example.com", "")
+	inUse, err := repo.ReadyNameInUse(name, first.Id)
 	require.NoError(t, err)
 	require.False(t, inUse)
+	inUse, err = repo.ReadyNameInUse(name, second.Id)
+	require.NoError(t, err)
+	require.True(t, inUse)
+
+	page, err := repo.ListPage(first.Id, 1)
+	require.NoError(t, err)
+	require.Len(t, page, 1)
+	require.Equal(t, second.Id, page[0].Id)
+
+	shelfId, err := TestRepository.ShelfRepository.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "Root"}, DomainId: first.Id, UserId: userId})
+	require.NoError(t, err)
+	count, err := repo.ShelfCount(first.Id)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+
+	shelf, err := TestRepository.ShelfRepository.Get(shelfId)
+	require.NoError(t, err)
+	require.Equal(t, model.DomainStateReady, shelf.DomainStatus.State, "a shelf shows its domain's status")
+}
+
+func Test_RealDB_DeletingAUserRemovesShelvesAndDomains(t *testing.T) {
+	userId := realDBTestUser(t)
+	domain := realDBDomain(t, userId, "gone-"+uuid.NewString()+".example.com")
+	for _, path := range []string{"", "music"} {
+		_, err := TestRepository.ShelfRepository.Create(&model.Shelf{PublicShelf: model.PublicShelf{Title: "T", Path: path}, DomainId: domain.Id, UserId: userId})
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, TestRepository.UserRepository.Delete(&model.User{Id: userId}))
+
+	gone, err := TestRepository.CustomDomainRepository.Get(domain.Id)
+	require.NoError(t, err)
+	require.Nil(t, gone)
 }

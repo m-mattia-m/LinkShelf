@@ -8,7 +8,7 @@ Name | Type
 ------------ | -------------
 `$schema` | string
 `description` | string
-`domain` | string
+`domainId` | string
 `footerCustomText` | string
 `footerEnabled` | boolean
 `icon` | string
@@ -29,7 +29,7 @@ import type { ShelfBase } from ''
 const example = {
   "$schema": null,
   "description": null,
-  "domain": null,
+  "domainId": null,
   "footerCustomText": null,
   "footerEnabled": null,
   "icon": null,

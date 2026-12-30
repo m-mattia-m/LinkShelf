@@ -12,7 +12,8 @@ as well as with Docker Compose.
 
 - **Unlimited shelves:** create as many shelves as you want and group links into sections.
 - **Accounts:** local accounts or OIDC (Keycloak, Zitadel, Auth0, Google, ...). Registration can be turned off.
-- **Own domains:** serve a shelf under `/<path>`, `/<username>/<path>` or its own custom domain.
+- **Own domains:** serve shelves under `/<path>` or `/<username>/<path>`, or add domains to your account and put a shelf
+  on the root and further ones under paths.
 - **Automated domain setup:** signed webhooks and a token-protected API let an external controller provision DNS
   records, routes and certificates for custom domains. Optional, off by default.
 - **Theming:** 13 built-in themes, user themes, and instance themes from a mounted directory.
@@ -34,7 +35,6 @@ as well as with Docker Compose.
 - **Replica and rollback testing:** thorough testing of multi-replica setups and rollbacks.
 - **More content blocks:** headings and lists next to links.
 - **Enhanced theming:** finer control over colors, fonts and backgrounds.
-- **Multiple paths per domain:** several shelves under different paths of one custom domain.
 
 ## Demonstration
 

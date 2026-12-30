@@ -9,10 +9,10 @@ type ServiceDomainStatus struct {
 	ObservedDomain string         `json:"observed_domain" doc:"The domain this status was read for."`
 }
 
-// ServiceDomain is one shelf domain, the spec an external controller reconciles.
+// ServiceDomain is one domain of an account, the spec an external controller reconciles.
 type ServiceDomain struct {
 	Domain    string              `json:"domain"`
-	ShelfId   string              `json:"shelf_id"`
+	DomainId  string              `json:"domain_id"`
 	OwnerId   string              `json:"owner_id"`
 	CreatedAt string              `json:"created_at" format:"date-time"`
 	UpdatedAt string              `json:"updated_at" format:"date-time" doc:"The last domain change or status write."`
@@ -37,11 +37,11 @@ type ServiceDomainListResponse struct {
 }
 
 type ServiceDomainStatusBody struct {
-	ShelfId string         `json:"shelf_id" required:"true" doc:"The shelf the controller read the domain from. Answers 409 when that shelf does not have this domain anymore."`
-	State   string         `json:"state" required:"true" enum:"pending,ready,error"`
-	Reason  string         `json:"reason" required:"false" maxLength:"64" doc:"A machine readable code, for example txt_missing. LinkShelf attaches no meaning to it."`
-	Message string         `json:"message" required:"false" maxLength:"1024" doc:"Optional free text fallback for reason."`
-	Records []DomainRecord `json:"records" required:"false" maxItems:"20" doc:"The DNS records the user has to set."`
+	DomainId string         `json:"domain_id" required:"true" doc:"The domain the controller read. Answers 409 when this domain does not exist with that name anymore."`
+	State    string         `json:"state" required:"true" enum:"pending,ready,error"`
+	Reason   string         `json:"reason" required:"false" maxLength:"64" doc:"A machine readable code, for example txt_missing. LinkShelf attaches no meaning to it."`
+	Message  string         `json:"message" required:"false" maxLength:"1024" doc:"Optional free text fallback for reason."`
+	Records  []DomainRecord `json:"records" required:"false" maxItems:"20" doc:"The DNS records the user has to set."`
 }
 
 type ServiceDomainStatusRequest struct {

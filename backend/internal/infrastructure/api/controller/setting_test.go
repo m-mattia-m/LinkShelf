@@ -210,6 +210,25 @@ func Test_API_GetPageSettings_Success(t *testing.T) {
 	require.True(t, resp.Body.OidcEnabled)
 }
 
+func Test_API_GetPageSettings_SaysWhereDomainsHaveToPoint(t *testing.T) {
+	config.Reset()
+	t.Cleanup(config.Reset)
+	config.Set("customDomains.dns.cname", " links.example.net ")
+	config.Set("customDomains.dns.ipv4", "203.0.113.10")
+
+	svc := NewMockDomainService(t)
+	defer svc.Ctrl.Finish()
+	svc.SettingService.EXPECT().List().Return(nil, nil)
+	svc.AuthService.EXPECT().IsOidcEnabled().Return(false)
+
+	resp, err := GetPageSettings(svc.Service)(context.Background(), &model.SettingRequestFiler{LanguageCode: "en"})
+
+	require.NoError(t, err)
+	require.Equal(t, "links.example.net", resp.Body.DnsCname)
+	require.Equal(t, "203.0.113.10", resp.Body.DnsIpv4)
+	require.Empty(t, resp.Body.DnsIpv6)
+}
+
 func Test_API_GetPageSettings_ListFails(t *testing.T) {
 	svc := NewMockDomainService(t)
 	defer svc.Ctrl.Finish()

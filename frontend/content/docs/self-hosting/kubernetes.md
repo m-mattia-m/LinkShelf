@@ -156,7 +156,7 @@ load balancer in front of it may overwrite it**. Otherwise shelves only work thr
 ## Strict origins
 
 With the ingress enabled, `strictOrigins` (default `true`) sets `app.strictOrigins`: the API only answers on the
-`apiUrl` host and only to browsers from the frontend or a shelf's domain. See
+`apiUrl` host and only to browsers from the frontend or a custom domain. See
 [Strict origins](/docs/self-hosting/configuration#strict-origins). Set `strictOrigins: false` to keep the API open.
 Without an ingress it has no effect.
 

@@ -126,13 +126,21 @@ customDomains:
   # (see PUT /v1/service/domains/{domain}/status), and "one domain, one shelf" only
   # applies among ready domains. Prevents squatting a domain before proving it.
   requireReady: false
+  # Where users have to point the DNS of their domains. The dashboard's step-by-step
+  # DNS guide shows these values. All optional.
+  dns:
+    # Host name for subdomains (CNAME record). Empty: the host the dashboard is opened on.
+    cname: ""
+    # Addresses of the instance, for whole domains such as example.com (A and AAAA records).
+    ipv4: ""
+    ipv6: ""
 webhooks:
   # Notifies external services that something changed. Best effort, see the docs
   # "Automating custom domains". The receiver must be able to resync from the API.
   enabled: false
   # - url: https://example.com/hooks/linkshelf
   #   secret: ${WEBHOOKS_EXAMPLE_SECRET}   # read from the environment, at least 32 bytes
-  #   events: ["shelf.domain.changed"]     # or ["*"]
+  #   events: ["domain.changed"]     # or ["*"]
   endpoints: []
 smtp:
   # Defaults to the Mailpit dev container.

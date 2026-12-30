@@ -668,8 +668,8 @@ func shelfWithPath(path string) *model.Shelf {
 	return &model.Shelf{PublicShelf: model.PublicShelf{Title: "shelf-title-test", Path: path}}
 }
 
-func shelfWithDomain(domain string) *model.Shelf {
-	return &model.Shelf{PublicShelf: model.PublicShelf{Title: "shelf-title-test"}, Domain: domain}
+func shelfOnDomain(domainId, path string) *model.Shelf {
+	return &model.Shelf{PublicShelf: model.PublicShelf{Title: "shelf-title-test", Path: path}, DomainId: domainId}
 }
 
 func Test_Unit_Shelf_Creation_PathRules_UserBasedPathsOff(t *testing.T) {
@@ -821,10 +821,11 @@ func Test_Unit_Shelf_Creation_PathRules_UserBasedPathsOn(t *testing.T) {
 		userBasedPaths(t, true)
 
 		svc.UserRepository.EXPECT().Get("user-1").Return(&model.User{Id: "user-1"}, nil)
-		svc.ShelfRepository.EXPECT().DomainInUse("profile.example.com", "").Return(false, nil)
+		svc.CustomDomainRepository.EXPECT().Get("domain-1").Return(&model.Domain{Id: "domain-1", UserId: "user-1", Name: "profile.example.com"}, nil)
+		svc.ShelfRepository.EXPECT().PathInUseOnDomain("domain-1", "", "").Return(false, nil)
 		svc.ShelfRepository.EXPECT().Create(gomock.Any()).Return("shelf-1", nil)
 
-		_, err := svc.Service.ShelfService.Create("user-1", shelfWithDomain("profile.example.com"))
+		_, err := svc.Service.ShelfService.Create("user-1", shelfOnDomain("domain-1", ""))
 
 		require.NoError(t, err)
 	})

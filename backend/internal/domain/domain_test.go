@@ -16,6 +16,7 @@ type MockService struct {
 
 	UserRepository             *mocks.MockUserRepository
 	ShelfRepository            *mocks.MockShelfRepository
+	CustomDomainRepository     *mocks.MockCustomDomainRepository
 	SectionRepository          *mocks.MockSectionRepository
 	LinkRepository             *mocks.MockLinkRepository
 	ThemeRepository            *mocks.MockThemeRepository
@@ -33,6 +34,7 @@ func NewMockService(t *testing.T) *MockService {
 
 	userRepository := mocks.NewMockUserRepository(ctrl)
 	shelfRepository := mocks.NewMockShelfRepository(ctrl)
+	customDomainRepository := mocks.NewMockCustomDomainRepository(ctrl)
 	sectionRepository := mocks.NewMockSectionRepository(ctrl)
 	linkRepository := mocks.NewMockLinkRepository(ctrl)
 	themeRepository := mocks.NewMockThemeRepository(ctrl)
@@ -45,6 +47,7 @@ func NewMockService(t *testing.T) *MockService {
 	repo := &repository.Repository{
 		UserRepository:             userRepository,
 		ShelfRepository:            shelfRepository,
+		CustomDomainRepository:     customDomainRepository,
 		SectionRepository:          sectionRepository,
 		LinkRepository:             linkRepository,
 		ThemeRepository:            themeRepository,
@@ -63,6 +66,7 @@ func NewMockService(t *testing.T) *MockService {
 		Service:                    service,
 		UserRepository:             userRepository,
 		ShelfRepository:            shelfRepository,
+		CustomDomainRepository:     customDomainRepository,
 		SectionRepository:          sectionRepository,
 		LinkRepository:             linkRepository,
 		ThemeRepository:            themeRepository,

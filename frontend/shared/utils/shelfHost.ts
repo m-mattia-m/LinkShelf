@@ -1,4 +1,4 @@
-// Resolves whether a request's host is a shelf domain; results are cached for a minute.
+// Resolves whether a request's host is the domain of an account; results are cached for a minute.
 
 const CACHE_TTL_MS = 60_000
 // The Host header is client-controlled, so the cache size is capped.
@@ -6,7 +6,7 @@ const CACHE_MAX_ENTRIES = 1024
 const REQUEST_TIMEOUT_MS = 3_000
 
 interface CacheEntry {
-  // The normalized domain when a shelf is served on it, null when none is.
+  // The normalized domain when it is served here, null when it isn't.
   domain: string | null
   expires: number
 }
@@ -55,7 +55,7 @@ export async function resolveShelfHost(host: string, apiBase: string, options: R
 
   try {
     const response = await fetchFn(
-      `${apiBase.replace(/\/+$/, '')}/v1/shelves/by-domain/${encodeURIComponent(domain)}`,
+      `${apiBase.replace(/\/+$/, '')}/v1/domains/by-name/${encodeURIComponent(domain)}`,
       { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
     )
 

@@ -32,11 +32,11 @@ export interface ShelfBase {
      */
     description?: string;
     /**
-     * A fully qualified domain name with an optional port, for example profile.example.com. Stored trimmed and lowercased, without a trailing dot or slash and without :80 or :443.
+     * One of the owner's domains to serve the shelf on. Without a path the shelf is the root of that domain, which only one shelf can be.
      * @type {string}
      * @memberof ShelfBase
      */
-    domain?: string;
+    domainId?: string;
     /**
      * Optional custom text shown in the footer instead of "Powered by LinkShelf", when FooterEnabled is true. Rendered as a restricted subset of Markdown: bold, italic, and links only.
      * @type {string}
@@ -119,7 +119,7 @@ export function ShelfBaseFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'description': json['description'] == null ? undefined : json['description'],
-        'domain': json['domain'] == null ? undefined : json['domain'],
+        'domainId': json['domainId'] == null ? undefined : json['domainId'],
         'footerCustomText': json['footerCustomText'] == null ? undefined : json['footerCustomText'],
         'footerEnabled': json['footerEnabled'] == null ? undefined : json['footerEnabled'],
         'icon': json['icon'] == null ? undefined : json['icon'],
@@ -145,7 +145,7 @@ export function ShelfBaseToJSONTyped(value?: Omit<ShelfBase, '$schema'> | null, 
     return {
         
         'description': value['description'],
-        'domain': value['domain'],
+        'domainId': value['domainId'],
         'footerCustomText': value['footerCustomText'],
         'footerEnabled': value['footerEnabled'],
         'icon': value['icon'],

@@ -3,6 +3,7 @@ import { reactive, watch, ref, computed, onMounted } from 'vue'
 import type { SettingPageBody, Shelf, ShelfBase } from '~~/api'
 import type { FormError, SelectItem } from '@nuxt/ui'
 import * as v from 'valibot'
+import { useDomainStore } from '~/stores/domain'
 import { useThemeStore } from '~/stores/theme'
 
 const props = defineProps<{
@@ -37,35 +38,6 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: ShelfBase): void
 }>()
 
-// A shelf uses a path or a domain; the open tab decides which is saved.
-type Mode = 'path' | 'domain'
-
-const tabItems = computed(() => [
-  {
-    label: t('app.shelf.form.path'),
-    icon: 'i-lucide-link',
-    slot: 'path',
-    value: 'path'
-  },
-  {
-    label: t('app.shelf.form.domain'),
-    icon: 'i-lucide-globe',
-    slot: 'domain',
-    value: 'domain'
-  }
-])
-
-// Domain-only shelves open on the Domain tab, all others on Path.
-function modeOf(shelf?: Pick<Shelf, 'path' | 'domain'>): Mode {
-  return shelf?.domain && !shelf?.path ? 'domain' : 'path'
-}
-
-const mode = ref<Mode>(modeOf(props.modelValue))
-const hadBoth = computed(() => Boolean(props.modelValue?.path && props.modelValue?.domain))
-
-// The current host, which a shelf can't claim.
-const ownHost = normalizeShelfDomain(useRequestURL().host)
-
 // The email is stored as mailto:, which nobody wants to edit.
 function editableSocialLinks(links: Record<string, string> | undefined): Record<string, string> {
   const copy = { ...links }
@@ -76,7 +48,7 @@ function editableSocialLinks(links: Record<string, string> | undefined): Record<
 const form = reactive({
   title: props.modelValue?.title ?? '',
   description: props.modelValue?.description ?? '',
-  domain: props.modelValue?.domain ?? '',
+  domainId: props.modelValue?.domainId ?? '',
   path: props.modelValue?.path ?? '',
   icon: props.modelValue?.icon ?? '',
   themeId: props.modelValue?.themeId ?? '',
@@ -89,40 +61,60 @@ const form = reactive({
   socialInFooter: props.modelValue?.socialInFooter ?? false
 })
 
-// Only the active tab's field is validated.
+const domainStore = useDomainStore()
+onMounted(async () => {
+  // Fetched every time, a domain may just have been added.
+  try {
+    await domainStore.fetch()
+  } catch (err) {
+    await handleApiError(err)
+  }
+})
+
+// Like NO_THEME_VALUE: the Select can't hold "".
+const NO_DOMAIN_VALUE = '__none__'
+
+// Only the domains of the shelf's owner, who is not the signed-in user when an admin edits.
+const domainItems = computed(() => {
+  const ownerId = props.modelValue?.userId || currentUser.value?.id
+  const owned = domainStore.domains
+    .filter(domain => domain.userId === ownerId)
+    .map(domain => ({ label: domain.name, value: domain.id }))
+  const current = props.modelValue?.domainId
+  if (current && props.modelValue?.domain && !owned.some(item => item.value === current)) {
+    owned.push({ label: props.modelValue.domain, value: current })
+  }
+  return [{ label: t('app.shelf.form.thisInstance'), value: NO_DOMAIN_VALUE }, ...owned]
+})
+
+const selectedDomainId = computed({
+  get: () => form.domainId || NO_DOMAIN_VALUE,
+  set: (value: string) => {
+    form.domainId = value === NO_DOMAIN_VALUE ? '' : value
+  }
+})
+
+const selectedDomain = computed(() => form.domainId
+  ? domainItems.value.find(item => item.value === form.domainId)?.label ?? ''
+  : '')
+
+// Reserved words are pages of the app, which a domain serves too. A shelf keeps the one it has.
+function pathAllowed(value: string): boolean {
+  const unchanged = value === props.modelValue?.path && form.domainId === (props.modelValue?.domainId ?? '')
+  if (unchanged || !isRouteReservedPath(value)) return true
+  return !form.domainId && userBasedPaths.value
+}
+
 const schema = computed(() => v.object({
   title: v.pipe(v.string(), v.nonEmpty(t('validation.required'))),
   description: v.string(),
-  domain: v.pipe(
-    v.string(),
-    v.check(
-      value => mode.value !== 'domain' || normalizeShelfDomain(value) !== '',
-      t('validation.domain.missing')
-    ),
-    v.check(
-      value => mode.value !== 'domain' || validateShelfDomain(normalizeShelfDomain(value)) === null,
-      issue => t(validateShelfDomain(normalizeShelfDomain(String(issue.input))) ?? 'validation.domain.invalid')
-    ),
-    v.check(
-      value => mode.value !== 'domain' || normalizeShelfDomain(value) !== ownHost,
-      t('validation.domain.ownHost')
-    )
-  ),
+  domainId: v.string(),
   path: v.pipe(
     v.string(),
-    v.check(
-      value => mode.value !== 'path' || value.trim() !== '',
-      t('validation.path.missing')
-    ),
-    v.check(
-      value => mode.value !== 'path' || /^[a-zA-Z0-9-]*$/.test(value),
-      t('validation.path.invalid')
-    ),
-    // Without user-based paths, reserved words are blocked unless the shelf already has one.
-    v.check(
-      value => mode.value !== 'path' || userBasedPaths.value || value === props.modelValue?.path || !isRouteReservedPath(value),
-      t('validation.path.reserved')
-    )
+    // On a domain, no path means its root.
+    v.check(value => form.domainId !== '' || value.trim() !== '', t('validation.path.missing')),
+    v.check(value => /^[a-zA-Z0-9-]*$/.test(value), t('validation.path.invalid')),
+    v.check(pathAllowed, t('validation.path.reserved'))
   ),
   icon: v.string(),
   footerCustomText: v.pipe(v.string(), v.maxLength(500, t('validation.maxLength', { max: 500 })))
@@ -130,22 +122,19 @@ const schema = computed(() => v.object({
 
 // The shelf's URL; keeps the owner's username when an admin edits it.
 const ownerUsername = computed(() => props.modelValue?.username || currentUser.value?.username || '')
-const pathHelp = computed(() => userBasedPaths.value
-  ? `${origin}/${ownerUsername.value || '<username>'}/${form.path}`
-  : `${origin}/${form.path}`)
-
-const domainHelp = computed(() => {
-  const domain = normalizeShelfDomain(form.domain)
-  const shown = domain ? `https://${domain}` : 'https://<domain>'
-  return t('app.shelf.form.domainHelp', { url: shown })
+const pathHelp = computed(() => {
+  if (selectedDomain.value) {
+    const url = `https://${selectedDomain.value}${form.path ? `/${form.path}` : ''}`
+    return t(form.path ? 'app.shelf.form.onDomainHelp' : 'app.shelf.form.rootHelp', { url })
+  }
+  return userBasedPaths.value
+    ? `${origin}/${ownerUsername.value || '<username>'}/${form.path}`
+    : `${origin}/${form.path}`
 })
 
-// Only the status of the domain as it is saved: a typed, unsaved one has none yet.
-const domainStatus = computed(() => {
-  const status = props.modelValue?.domainStatus
-  if (!status || !props.modelValue?.domain) return null
-  return normalizeShelfDomain(form.domain) === props.modelValue.domain ? status : null
-})
+// The status belongs to the saved domain, another selection has its own on the Domains page.
+const domainStatus = computed(() =>
+  form.domainId && form.domainId === props.modelValue?.domainId ? props.modelValue.domainStatus ?? null : null)
 
 const selectedThemeId = computed({
   get: () => form.themeId || NO_THEME_VALUE,
@@ -179,7 +168,7 @@ watch(
     Object.assign(form, {
       title: newShelf.title,
       description: newShelf.description,
-      domain: newShelf.domain,
+      domainId: newShelf.domainId ?? '',
       path: newShelf.path,
       icon: newShelf.icon,
       // Clear a missing theme instead of showing its stale id.
@@ -192,19 +181,14 @@ watch(
       socialInHeader: newShelf.socialInHeader ?? true,
       socialInFooter: newShelf.socialInFooter ?? false
     })
-    mode.value = modeOf(newShelf)
   },
   { immediate: true }
 )
 
 // Sync form → parent. Immediate, so that an untouched form can be submitted too.
 watch(
-  [form, mode],
-  () => emit('update:modelValue', {
-    ...form,
-    path: mode.value === 'path' ? form.path.trim() : '',
-    domain: mode.value === 'domain' ? normalizeShelfDomain(form.domain) : ''
-  }),
+  form,
+  () => emit('update:modelValue', { ...form, path: form.path.trim() }),
   { deep: true, immediate: true }
 )
 </script>
@@ -336,56 +320,43 @@ watch(
       />
     </UFormField>
 
-    <UAlert
-      v-if="hadBoth"
-      color="warning"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      :title="t('app.shelf.form.hadBoth.title')"
-      :description="t(mode === 'path' ? 'app.shelf.form.hadBoth.keepsPath' : 'app.shelf.form.hadBoth.keepsDomain')"
-      class="mt-4"
+    <UFormField
+      :label="t('app.shelf.form.domain')"
+      name="domainId"
+      class="pt-4"
+    >
+      <USelect
+        v-model="selectedDomainId"
+        :items="domainItems"
+        value-key="value"
+        class="w-full"
+      />
+      <template #help>
+        {{ t('app.shelf.form.domainHelp') }}
+        <ULink
+          to="/app/domains"
+          class="text-primary"
+        >
+          {{ t('app.shelf.form.manageDomains') }}
+        </ULink>
+      </template>
+    </UFormField>
+    <ShelfDomainStatus
+      v-if="domainStatus"
+      :status="domainStatus"
     />
 
-    <p class="pt-4 text-sm text-muted">
-      {{ t('app.shelf.form.pathOrDomain') }}
-    </p>
-
-    <UTabs
-      v-model="mode"
-      :items="tabItems"
-      class="pt-2 w-full"
+    <UFormField
+      :label="t('app.shelf.form.path')"
+      name="path"
+      class="pt-4"
+      :help="pathHelp"
+      :required="!form.domainId"
     >
-      <template #domain>
-        <UFormField
-          :label="t('app.shelf.form.domain')"
-          name="domain"
-          :help="domainHelp"
-        >
-          <UInput
-            v-model="form.domain"
-            class="w-full"
-            placeholder="profile.example.com"
-            @blur="form.domain = normalizeShelfDomain(form.domain)"
-          />
-        </UFormField>
-        <ShelfDomainStatus
-          v-if="domainStatus"
-          :status="domainStatus"
-        />
-      </template>
-
-      <template #path>
-        <UFormField
-          :label="t('app.shelf.form.path')"
-          name="path"
-          :help="pathHelp"
-        >
-          <UInput
-            v-model="form.path"
-            class="w-full"
-          />
-        </UFormField>
-      </template>
-    </UTabs>
+      <UInput
+        v-model="form.path"
+        class="w-full"
+      />
+    </UFormField>
   </UForm>
 </template>

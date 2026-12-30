@@ -53,9 +53,11 @@ describe('publicShelfUrl', () => {
       .toBe('https://profile.example.com:9443')
   })
 
-  it('opens a shelf that has both from before at its path', () => {
-    expect(publicShelfUrl({ path: 'profile', domain: 'profile.example.com', username: 'alice' }, { userBasedPaths: false, origin }))
-      .toBe('https://linkshelf.example.com/profile')
+  it('puts a path on a custom domain behind the domain, without a username', () => {
+    for (const userBasedPaths of [false, true]) {
+      expect(publicShelfUrl({ path: 'music', domain: 'profile.example.com', username: 'alice' }, { userBasedPaths, origin }))
+        .toBe('https://profile.example.com/music')
+    }
   })
 
   it('is empty for a shelf that has neither', () => {

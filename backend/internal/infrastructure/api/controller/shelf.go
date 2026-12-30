@@ -75,10 +75,24 @@ func GetPublicShelfByPath(svc *domain.Service) func(c context.Context, input *mo
 	}
 }
 
-// GetPublicShelfByDomain is the public lookup by domain.
+// GetPublicShelfByDomainAndPath is the public lookup of a shelf under a path of a domain.
+func GetPublicShelfByDomainAndPath(svc *domain.Service) func(c context.Context, input *model.ShelfDomainPathFilter) (*model.PublicShelfResponse, error) {
+	return func(c context.Context, input *model.ShelfDomainPathFilter) (*model.PublicShelfResponse, error) {
+		shelf, err := svc.ShelfService.GetByDomain(input.Domain, input.Path)
+		if err != nil {
+			return nil, huma.Error400BadRequest("failed to get shelf", err)
+		}
+		if shelf == nil {
+			return nil, huma.Error404NotFound("shelf not found")
+		}
+		return mapper.MapShelfToPublicShelfResponse(*shelf), nil
+	}
+}
+
+// GetPublicShelfByDomain is the public lookup of the shelf on a domain's root.
 func GetPublicShelfByDomain(svc *domain.Service) func(c context.Context, input *model.ShelfDomainFilter) (*model.PublicShelfResponse, error) {
 	return func(c context.Context, input *model.ShelfDomainFilter) (*model.PublicShelfResponse, error) {
-		shelf, err := svc.ShelfService.GetByDomain(input.Domain)
+		shelf, err := svc.ShelfService.GetByDomain(input.Domain, "")
 		if err != nil {
 			return nil, huma.Error400BadRequest("failed to get shelf", err)
 		}

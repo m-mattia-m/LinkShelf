@@ -9,7 +9,7 @@ A **shelf** is one public page. It has **sections**, and sections hold **links**
 ## Build your first shelf
 
 1. Sign in and open **Shelf** in the sidebar.
-2. Create a shelf: title, description, icon, and a [path or domain](/docs/usage/shelves#path-or-domain).
+2. Create a shelf: title, description, icon, and a [path, and optionally one of your domains](/docs/usage/shelves#path-and-domain).
 3. Open it and add a section, for example `Coding`.
 4. Add links to the section: title, URL, icon, optional color.
 5. Drag sections and links into the order you want, then press **Save order**.

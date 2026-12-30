@@ -1,6 +1,7 @@
 import {
   AuthApi,
   Configuration,
+  DomainApi,
   LinkApi,
   SectionApi,
   SettingApi,
@@ -51,6 +52,7 @@ export function useApi() {
   return {
     auth: new AuthApi(configuration),
     shelf: new ShelfApi(configuration),
+    domain: new DomainApi(configuration),
     section: new SectionApi(configuration),
     link: new LinkApi(configuration),
     setting: new SettingApi(configuration),

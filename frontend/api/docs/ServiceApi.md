@@ -15,7 +15,7 @@ All URIs are relative to *http://localhost*
 
 List custom domains
 
-Every shelf domain with the status an external controller reported, ordered by shelf id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
+Every domain of every account with the status an external controller reported, ordered by domain id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
 
 ### Example
 
@@ -95,7 +95,7 @@ example().catch(console.error);
 
 Set the status of a custom domain
 
-An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the shelf does not have the domain anymore, or when another shelf is already ready on it. Service token with the scope domains:write-status only.
+An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the domain does not exist with that id anymore, or when another account is already ready on it. Service token with the scope domains:write-status only.
 
 ### Example
 

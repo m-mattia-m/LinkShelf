@@ -26,7 +26,7 @@ function shelfHostState() {
 }
 
 function mockByDomain(status: 200 | 404 | 500, onRequest?: (domain: string) => void) {
-  server.use(http.get(`${BASE}/v1/shelves/by-domain/:domain`, ({ params }) => {
+  server.use(http.get(`${BASE}/v1/domains/by-name/:domain`, ({ params }) => {
     onRequest?.(params.domain as string)
     if (status === 200) {
       return HttpResponse.json(PublicShelfToJSON({ id: 'shelf-1', title: 'Profile', description: '', icon: '', path: '', theme: {} } as never))

@@ -326,7 +326,7 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 		Method:      http.MethodGet,
 		OperationID: "list-service-domains",
 		Summary:     "List custom domains",
-		Description: "Every shelf domain with the status an external controller reported, ordered by shelf id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.",
+		Description: "Every domain of every account with the status an external controller reported, ordered by domain id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.",
 		Path:        "/v1/service/domains",
 		Tags:        []string{"Service"},
 		Security:    bearerSecurity(),
@@ -337,7 +337,7 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 		Method:      http.MethodPut,
 		OperationID: "set-service-domain-status",
 		Summary:     "Set the status of a custom domain",
-		Description: "An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the shelf does not have the domain anymore, or when another shelf is already ready on it. Service token with the scope domains:write-status only.",
+		Description: "An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the domain does not exist with that id anymore, or when another account is already ready on it. Service token with the scope domains:write-status only.",
 		Path:        "/v1/service/domains/{domain}/status",
 		Tags:        []string{"Service"},
 		Security:    bearerSecurity(),
@@ -347,10 +347,57 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 		Method:      http.MethodGet,
 		OperationID: "get-public-shelf-by-domain",
 		Summary:     "Get public shelf by domain",
-		Description: "Get the public-safe view of the shelf that is served on a domain of its own, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Used to render that shelf when the frontend is reached on the domain, and requires no authentication. Unlike the lookups by path it doesn't depend on app.userBasedPaths.",
+		Description: "Get the public-safe view of the shelf on the root of a domain, for example profile.example.com or profile.example.com:9443. The domain is normalized first (lowercased, without a trailing dot or slash, without :80 or :443). Requires no authentication.",
 		Path:        "/v1/shelves/by-domain/{domain}",
 		Tags:        []string{"Shelf"},
 	}, GetPublicShelfByDomain(svc))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "get-public-shelf-by-domain-and-path",
+		Summary:     "Get public shelf by domain and path",
+		Description: "Get the public-safe view of the shelf under a path of a domain, for example profile.example.com/music. Requires no authentication.",
+		Path:        "/v1/shelves/by-domain/{domain}/{path}",
+		Tags:        []string{"Shelf"},
+	}, GetPublicShelfByDomainAndPath(svc))
+
+	// --- Domains of accounts ------------------------------------------------
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "list-domains",
+		Summary:     "List domains",
+		Description: "List domains - the caller's own, or every domain for an admin.",
+		Path:        "/v1/domains",
+		Tags:        []string{"Domain"},
+		Security:    bearerSecurity(),
+	}, ListDomains(svc))
+	huma.Register(api, huma.Operation{
+		Method:        http.MethodPost,
+		OperationID:   "post-create-domain",
+		Summary:       "Add domain",
+		Description:   "Add a domain to the caller's account.",
+		Path:          "/v1/domains",
+		Tags:          []string{"Domain"},
+		DefaultStatus: http.StatusCreated,
+		Security:      bearerSecurity(),
+	}, CreateDomain(svc))
+	huma.Register(api, huma.Operation{
+		Method:        http.MethodDelete,
+		OperationID:   "delete-domain",
+		Summary:       "Delete domain",
+		Description:   "Delete a domain no shelf is served on. Only its owner or an admin may delete it.",
+		Path:          "/v1/domains/{domainId}",
+		Tags:          []string{"Domain"},
+		DefaultStatus: http.StatusNoContent,
+		Security:      bearerSecurity(),
+	}, DeleteDomain(svc))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "get-served-domain",
+		Summary:     "Look up a served domain",
+		Description: "Answers 200 when this instance serves the domain for an account, 404 otherwise. The frontend uses it to tell a shelf domain from the instance itself. Requires no authentication.",
+		Path:        "/v1/domains/by-name/{domain}",
+		Tags:        []string{"Domain"},
+	}, GetServedDomain(svc))
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
 		OperationID: "get-public-shelf-by-username-and-path",

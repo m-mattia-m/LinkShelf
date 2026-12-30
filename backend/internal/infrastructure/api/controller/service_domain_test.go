@@ -43,9 +43,9 @@ const serviceAuth = "Authorization: Bearer " + testServiceToken
 func Test_API_ListServiceDomains_PagesAndAnswers304(t *testing.T) {
 	api, svc := newServiceDomainTestAPI(t)
 
-	items := []model.ServiceDomain{{Domain: "a.example.com", ShelfId: "s-1", OwnerId: "u-1", Status: model.ServiceDomainStatus{Records: []model.DomainRecord{}, ObservedDomain: "a.example.com"}}}
-	svc.ShelfService.EXPECT().ListDomains("", 100).Times(3).Return(items, "s-1", nil)
-	svc.ShelfService.EXPECT().ListDomains("s-1", 2).Return(nil, "", nil)
+	items := []model.ServiceDomain{{Domain: "a.example.com", DomainId: "d-1", OwnerId: "u-1", Status: model.ServiceDomainStatus{Records: []model.DomainRecord{}, ObservedDomain: "a.example.com"}}}
+	svc.CustomDomainService.EXPECT().ListService("", 100).Times(3).Return(items, "d-1", nil)
+	svc.CustomDomainService.EXPECT().ListService("d-1", 2).Return(nil, "", nil)
 
 	resp := api.Get("/v1/service/domains", serviceAuth)
 	require.Equal(t, http.StatusOK, resp.Code)
@@ -55,7 +55,7 @@ func Test_API_ListServiceDomains_PagesAndAnswers304(t *testing.T) {
 	var page model.ServiceDomainList
 	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &page))
 	require.Len(t, page.Items, 1)
-	require.Equal(t, "s-1", *page.NextCursor)
+	require.Equal(t, "d-1", *page.NextCursor)
 
 	// Unchanged: no body, the poll is nearly free.
 	resp = api.Get("/v1/service/domains", serviceAuth, "If-None-Match: "+etag)
@@ -67,7 +67,7 @@ func Test_API_ListServiceDomains_PagesAndAnswers304(t *testing.T) {
 	require.Equal(t, http.StatusNotModified, resp.Code)
 
 	// Last page: null cursor.
-	resp = api.Get("/v1/service/domains?cursor=s-1&limit=2", serviceAuth)
+	resp = api.Get("/v1/service/domains?cursor=d-1&limit=2", serviceAuth)
 	require.Equal(t, http.StatusOK, resp.Code)
 	require.Contains(t, resp.Body.String(), `"next_cursor":null`)
 }
@@ -76,8 +76,8 @@ func Test_API_ListServiceDomains_ChangedPageIsSentAgain(t *testing.T) {
 	api, svc := newServiceDomainTestAPI(t)
 
 	gomock.InOrder(
-		svc.ShelfService.EXPECT().ListDomains("", 100).Return([]model.ServiceDomain{{Domain: "a.example.com"}}, "", nil),
-		svc.ShelfService.EXPECT().ListDomains("", 100).Return([]model.ServiceDomain{{Domain: "b.example.com"}}, "", nil),
+		svc.CustomDomainService.EXPECT().ListService("", 100).Return([]model.ServiceDomain{{Domain: "a.example.com"}}, "", nil),
+		svc.CustomDomainService.EXPECT().ListService("", 100).Return([]model.ServiceDomain{{Domain: "b.example.com"}}, "", nil),
 	)
 
 	etag := api.Get("/v1/service/domains", serviceAuth).Header().Get("ETag")
@@ -96,17 +96,17 @@ func Test_API_ListServiceDomains_RejectsLimitsOutOfRange(t *testing.T) {
 
 func Test_API_SetServiceDomainStatus(t *testing.T) {
 	body := map[string]any{
-		"shelf_id": "s-1", "state": "pending", "reason": "txt_missing",
+		"domain_id": "d-1", "state": "pending", "reason": "txt_missing",
 		"records": []map[string]string{{"type": "TXT", "name": "_c.a.example.com", "value": "v"}},
 	}
 
 	t.Run("stores it", func(t *testing.T) {
 		api, svc := newServiceDomainTestAPI(t)
-		svc.ShelfService.EXPECT().SetDomainStatus("a.example.com:9443", "s-1", gomock.Any()).DoAndReturn(
+		svc.CustomDomainService.EXPECT().SetStatus("a.example.com:9443", "d-1", gomock.Any()).DoAndReturn(
 			func(_, _ string, st model.DomainStatus) (*model.ServiceDomain, error) {
 				require.Equal(t, "txt_missing", st.Reason)
 				require.Equal(t, "_c.a.example.com", st.Records[0].Name)
-				return &model.ServiceDomain{Domain: "a.example.com:9443", ShelfId: "s-1", Status: model.ServiceDomainStatus{State: st.State}}, nil
+				return &model.ServiceDomain{Domain: "a.example.com:9443", DomainId: "d-1", Status: model.ServiceDomainStatus{State: st.State}}, nil
 			})
 
 		resp := api.Put("/v1/service/domains/a.example.com:9443/status", serviceAuth, body)
@@ -117,14 +117,14 @@ func Test_API_SetServiceDomainStatus(t *testing.T) {
 
 	t.Run("a stale controller gets 409", func(t *testing.T) {
 		api, svc := newServiceDomainTestAPI(t)
-		svc.ShelfService.EXPECT().SetDomainStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, domain.ErrConflict)
+		svc.CustomDomainService.EXPECT().SetStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, domain.ErrConflict)
 
 		require.Equal(t, http.StatusConflict, api.Put("/v1/service/domains/a.example.com/status", serviceAuth, body).Code)
 	})
 
 	t.Run("invalid input is 400", func(t *testing.T) {
 		api, svc := newServiceDomainTestAPI(t)
-		svc.ShelfService.EXPECT().SetDomainStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, domain.ErrInvalidInput)
+		svc.CustomDomainService.EXPECT().SetStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, domain.ErrInvalidInput)
 
 		require.Equal(t, http.StatusBadRequest, api.Put("/v1/service/domains/a.example.com/status", serviceAuth, body).Code)
 	})
@@ -132,11 +132,11 @@ func Test_API_SetServiceDomainStatus(t *testing.T) {
 	t.Run("a state outside the enum never reaches the service", func(t *testing.T) {
 		api, _ := newServiceDomainTestAPI(t)
 
-		resp := api.Put("/v1/service/domains/a.example.com/status", serviceAuth, map[string]any{"shelf_id": "s-1", "state": "done"})
+		resp := api.Put("/v1/service/domains/a.example.com/status", serviceAuth, map[string]any{"domain_id": "d-1", "state": "done"})
 		require.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	})
 
-	t.Run("shelf_id is required", func(t *testing.T) {
+	t.Run("domain_id is required", func(t *testing.T) {
 		api, _ := newServiceDomainTestAPI(t)
 
 		resp := api.Put("/v1/service/domains/a.example.com/status", serviceAuth, map[string]any{"state": "ready"})
@@ -145,7 +145,7 @@ func Test_API_SetServiceDomainStatus(t *testing.T) {
 
 	t.Run("other errors are 400", func(t *testing.T) {
 		api, svc := newServiceDomainTestAPI(t)
-		svc.ShelfService.EXPECT().SetDomainStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errBoom{})
+		svc.CustomDomainService.EXPECT().SetStatus(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errBoom{})
 
 		require.Equal(t, http.StatusBadRequest, api.Put("/v1/service/domains/a.example.com/status", serviceAuth, body).Code)
 	})
@@ -160,5 +160,5 @@ func Test_API_ServiceDomains_RejectUserTokens(t *testing.T) {
 	token := signTestJWT(t, "admin-1", model.RoleAdmin, 300_000_000_000)
 
 	require.Equal(t, http.StatusUnauthorized, api.Get("/v1/service/domains", "Authorization: Bearer "+token).Code)
-	require.Equal(t, http.StatusUnauthorized, api.Put("/v1/service/domains/a.example.com/status", "Authorization: Bearer "+token, map[string]any{"shelf_id": "s", "state": "ready"}).Code)
+	require.Equal(t, http.StatusUnauthorized, api.Put("/v1/service/domains/a.example.com/status", "Authorization: Bearer "+token, map[string]any{"domain_id": "d", "state": "ready"}).Code)
 }

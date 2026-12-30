@@ -27,6 +27,12 @@ useSeoMeta({
 definePageMeta({
   layout: 'docs'
 })
+
+// The page may be rendered after the browser already looked for the #section of the link.
+onMounted(() => {
+  if (!route.hash) return
+  onNuxtReady(() => document.getElementById(route.hash.slice(1))?.scrollIntoView())
+})
 </script>
 
 <template>

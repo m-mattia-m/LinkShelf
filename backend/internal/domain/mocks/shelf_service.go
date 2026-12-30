@@ -85,18 +85,18 @@ func (mr *MockShelfServiceMockRecorder) Get(id, callerUserId, isAdmin any) *gomo
 }
 
 // GetByDomain mocks base method.
-func (m *MockShelfService) GetByDomain(domain string) (*model.Shelf, error) {
+func (m *MockShelfService) GetByDomain(domain, path string) (*model.Shelf, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByDomain", domain)
+	ret := m.ctrl.Call(m, "GetByDomain", domain, path)
 	ret0, _ := ret[0].(*model.Shelf)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetByDomain indicates an expected call of GetByDomain.
-func (mr *MockShelfServiceMockRecorder) GetByDomain(domain any) *gomock.Call {
+func (mr *MockShelfServiceMockRecorder) GetByDomain(domain, path any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByDomain", reflect.TypeOf((*MockShelfService)(nil).GetByDomain), domain)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByDomain", reflect.TypeOf((*MockShelfService)(nil).GetByDomain), domain, path)
 }
 
 // GetByPath mocks base method.
@@ -129,21 +129,6 @@ func (mr *MockShelfServiceMockRecorder) GetByUsernameAndPath(username, path any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByUsernameAndPath", reflect.TypeOf((*MockShelfService)(nil).GetByUsernameAndPath), username, path)
 }
 
-// IsDomainRegistered mocks base method.
-func (m *MockShelfService) IsDomainRegistered(domain string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "IsDomainRegistered", domain)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// IsDomainRegistered indicates an expected call of IsDomainRegistered.
-func (mr *MockShelfServiceMockRecorder) IsDomainRegistered(domain any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsDomainRegistered", reflect.TypeOf((*MockShelfService)(nil).IsDomainRegistered), domain)
-}
-
 // List mocks base method.
 func (m *MockShelfService) List(callerUserId string, isAdmin bool) ([]model.Shelf, error) {
 	m.ctrl.T.Helper()
@@ -157,37 +142,6 @@ func (m *MockShelfService) List(callerUserId string, isAdmin bool) ([]model.Shel
 func (mr *MockShelfServiceMockRecorder) List(callerUserId, isAdmin any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockShelfService)(nil).List), callerUserId, isAdmin)
-}
-
-// ListDomains mocks base method.
-func (m *MockShelfService) ListDomains(cursor string, limit int) ([]model.ServiceDomain, string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListDomains", cursor, limit)
-	ret0, _ := ret[0].([]model.ServiceDomain)
-	ret1, _ := ret[1].(string)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// ListDomains indicates an expected call of ListDomains.
-func (mr *MockShelfServiceMockRecorder) ListDomains(cursor, limit any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListDomains", reflect.TypeOf((*MockShelfService)(nil).ListDomains), cursor, limit)
-}
-
-// SetDomainStatus mocks base method.
-func (m *MockShelfService) SetDomainStatus(domain, shelfId string, status model.DomainStatus) (*model.ServiceDomain, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SetDomainStatus", domain, shelfId, status)
-	ret0, _ := ret[0].(*model.ServiceDomain)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// SetDomainStatus indicates an expected call of SetDomainStatus.
-func (mr *MockShelfServiceMockRecorder) SetDomainStatus(domain, shelfId, status any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetDomainStatus", reflect.TypeOf((*MockShelfService)(nil).SetDomainStatus), domain, shelfId, status)
 }
 
 // Update mocks base method.

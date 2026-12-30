@@ -10,6 +10,7 @@ import (
 type Service struct {
 	UserService              UserService
 	ShelfService             ShelfService
+	CustomDomainService      CustomDomainService
 	SectionService           SectionService
 	LinkService              LinkService
 	ThemeService             ThemeService
@@ -29,6 +30,7 @@ func NewService(repository *repository.Repository, oidc *oidcclient.Client, m ma
 	service := Service{}
 	service.UserService = NewUserService(repository, &service)
 	service.ShelfService = NewShelfService(repository, &service)
+	service.CustomDomainService = NewCustomDomainService(repository, &service)
 	service.SectionService = NewSectionService(repository, &service)
 	service.LinkService = NewLinkService(repository, &service)
 	service.ThemeService = NewThemeService(repository, &service)

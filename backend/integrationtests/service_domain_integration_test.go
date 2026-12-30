@@ -7,7 +7,6 @@ import (
 	"backend/internal/config"
 	"backend/internal/infrastructure/api/model"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -35,9 +34,11 @@ func freshDomain() string {
 	return "d-" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12] + ".example.com"
 }
 
-func createDomainShelf(t *testing.T, token, domain string) model.Shelf {
+// createDomainShelf adds the domain to the account and puts a shelf on its root.
+func createDomainShelf(t *testing.T, token, name string) model.Shelf {
 	t.Helper()
-	resp := doAuthedRequest(t, http.MethodPost, "/v1/shelves", strings.NewReader(ObjectToJSON(model.ShelfBase{Title: "Domain shelf", Domain: domain})), token)
+	domain := createDomain(t, token, name)
+	resp := createShelfRequest(t, token, model.ShelfBase{Title: "Domain shelf", DomainId: domain.Id})
 	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(resp.Body)
 	require.Equal(t, http.StatusCreated, resp.StatusCode, string(raw))
@@ -133,7 +134,7 @@ func Test_API_ServiceDomains_ListStatusAndEvents(t *testing.T) {
 
 	items := findInService(t, domain)
 	require.Len(t, items, 1)
-	require.Equal(t, shelf.Id, items[0].ShelfId)
+	require.Equal(t, shelf.DomainId, items[0].DomainId)
 	require.Equal(t, userId, items[0].OwnerId)
 	require.Equal(t, domain, items[0].Status.ObservedDomain)
 	require.Empty(t, items[0].Status.State)
@@ -154,7 +155,7 @@ func Test_API_ServiceDomains_ListStatusAndEvents(t *testing.T) {
 
 	// The controller writes a status, which the owner then sees on the shelf.
 	status := map[string]any{
-		"shelf_id": shelf.Id, "state": "pending", "reason": "txt_missing",
+		"domain_id": shelf.DomainId, "state": "pending", "reason": "txt_missing",
 		"records": []map[string]string{{"type": "TXT", "name": "_linkshelf-challenge." + domain, "value": "linkshelf-verification=abc"}},
 	}
 	resp = putStatus(t, domain, status)
@@ -172,40 +173,25 @@ func Test_API_ServiceDomains_ListStatusAndEvents(t *testing.T) {
 	require.Equal(t, "txt_missing", fetched.DomainStatus.Reason)
 	require.Len(t, fetched.DomainStatus.Records, 1)
 
-	// A stale controller (the shelf has another domain by now) gets a 409, and the
-	// status of the new domain stays empty.
-	newDomain := freshDomain()
-	update := doAuthedRequest(t, http.MethodPut, "/v1/shelves/"+shelf.Id, strings.NewReader(ObjectToJSON(model.ShelfBase{Title: "Domain shelf", Domain: newDomain})), token)
-	_ = update.Body.Close()
-	require.Equal(t, http.StatusOK, update.StatusCode)
-
-	resp = putStatus(t, domain, map[string]any{"shelf_id": shelf.Id, "state": "ready"})
-	_ = resp.Body.Close()
-	require.Equal(t, http.StatusConflict, resp.StatusCode)
-
-	moved := findInService(t, newDomain)
-	require.Len(t, moved, 1)
-	require.Empty(t, moved[0].Status.State, "changing the domain resets the status")
-	require.Empty(t, findInService(t, domain))
-
-	require.Equal(t, http.StatusUnprocessableEntity, func() int {
-		r := putStatus(t, newDomain, map[string]any{"shelf_id": shelf.Id, "state": "bogus"})
-		_ = r.Body.Close()
-		return r.StatusCode
-	}())
-
-	// Clearing the domain, and deleting the shelf, are told too.
+	// A controller still looking at a removed domain gets a 409.
 	del := doAuthedRequest(t, http.MethodDelete, "/v1/shelves/"+shelf.Id, nil, token)
 	_ = del.Body.Close()
 	require.Equal(t, http.StatusNoContent, del.StatusCode)
+	del = doAuthedRequest(t, http.MethodDelete, "/v1/domains/"+shelf.DomainId, nil, token)
+	_ = del.Body.Close()
+	require.Equal(t, http.StatusNoContent, del.StatusCode)
+
+	resp = putStatus(t, domain, map[string]any{"domain_id": shelf.DomainId, "state": "ready"})
+	_ = resp.Body.Close()
+	require.Equal(t, http.StatusConflict, resp.StatusCode)
+	require.Empty(t, findInService(t, domain))
 
 	events.mu.Lock()
 	defer events.mu.Unlock()
-	require.Len(t, events.events, 3)
+	require.Len(t, events.events, 2, "added and removed; shelves come and go silently")
 	require.Contains(t, events.events[0], `"domain":"`+domain+`","previous_domain":""`)
-	require.Contains(t, events.events[1], fmt.Sprintf(`"domain":"%s","previous_domain":"%s"`, newDomain, domain))
-	require.Contains(t, events.events[2], `"domain":"","previous_domain":"`+newDomain+`"`)
-	require.True(t, strings.HasPrefix(events.events[0], "shelf.domain.changed "))
+	require.Contains(t, events.events[1], `"domain":"","previous_domain":"`+domain+`"`)
+	require.True(t, strings.HasPrefix(events.events[0], "domain.changed "))
 }
 
 func Test_API_ServiceDomains_RequireReadyGatesServingAndUniqueness(t *testing.T) {
@@ -220,16 +206,17 @@ func Test_API_ServiceDomains_RequireReadyGatesServingAndUniqueness(t *testing.T)
 	shelfA := createDomainShelf(t, tokenA, domain)
 	shelfB := createDomainShelf(t, tokenB, domain)
 	require.Equal(t, http.StatusNotFound, publicByDomain(t, domain))
+	require.Equal(t, http.StatusNotFound, publicStatus(t, "/v1/domains/by-name/"+domain))
 	require.Len(t, findInService(t, domain), 2, "the controller sees both claims")
 
 	// A pending or failed domain is not served either.
-	resp := putStatus(t, domain, map[string]any{"shelf_id": shelfA.Id, "state": "pending"})
+	resp := putStatus(t, domain, map[string]any{"domain_id": shelfA.DomainId, "state": "pending"})
 	_ = resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Equal(t, http.StatusNotFound, publicByDomain(t, domain))
 
 	// The proven owner is served ...
-	resp = putStatus(t, domain, map[string]any{"shelf_id": shelfA.Id, "state": "ready"})
+	resp = putStatus(t, domain, map[string]any{"domain_id": shelfA.DomainId, "state": "ready"})
 	_ = resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	public := doRequest(t, http.MethodGet, "/v1/shelves/by-domain/"+domain, nil)
@@ -241,32 +228,15 @@ func Test_API_ServiceDomains_RequireReadyGatesServingAndUniqueness(t *testing.T)
 	require.Equal(t, shelfA.Id, served.Id)
 
 	// ... and the other claim can not become ready, only error out.
-	resp = putStatus(t, domain, map[string]any{"shelf_id": shelfB.Id, "state": "ready"})
+	resp = putStatus(t, domain, map[string]any{"domain_id": shelfB.DomainId, "state": "ready"})
 	_ = resp.Body.Close()
 	require.Equal(t, http.StatusConflict, resp.StatusCode)
-	resp = putStatus(t, domain, map[string]any{"shelf_id": shelfB.Id, "state": "error", "reason": "taken"})
+	resp = putStatus(t, domain, map[string]any{"domain_id": shelfB.DomainId, "state": "error", "reason": "taken"})
 	_ = resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
-	// Moving the ready shelf away stops serving at once.
-	update := doAuthedRequest(t, http.MethodPut, "/v1/shelves/"+shelfA.Id, strings.NewReader(ObjectToJSON(model.ShelfBase{Title: "Domain shelf", Domain: freshDomain()})), tokenA)
-	_ = update.Body.Close()
-	require.Equal(t, http.StatusOK, update.StatusCode)
-	require.Equal(t, http.StatusNotFound, publicByDomain(t, domain))
-}
-
-func Test_API_ServiceDomains_WithoutRequireReadyEverySavedDomainIsServedAndUnique(t *testing.T) {
-	enableDomainScopes(t)
-	requireReadyConfig(t, false)
-
-	_, tokenA := createTestUser(t)
-	_, tokenB := createTestUser(t)
-	domain := freshDomain()
-
-	createDomainShelf(t, tokenA, domain)
-	require.Equal(t, http.StatusOK, publicByDomain(t, domain), "status is informational")
-
-	resp := doAuthedRequest(t, http.MethodPost, "/v1/shelves", strings.NewReader(ObjectToJSON(model.ShelfBase{Title: "Second", Domain: domain})), tokenB)
+	// Losing the ready state stops serving at once.
+	resp = putStatus(t, domain, map[string]any{"domain_id": shelfA.DomainId, "state": "error"})
 	_ = resp.Body.Close()
-	require.Equal(t, http.StatusConflict, resp.StatusCode, "one domain, one shelf, as before")
+	require.Equal(t, http.StatusNotFound, publicByDomain(t, domain))
 }

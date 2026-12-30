@@ -50,13 +50,13 @@ export interface ServiceDomain {
      * @type {string}
      * @memberof ServiceDomain
      */
-    ownerId: string;
+    domainId: string;
     /**
      * 
      * @type {string}
      * @memberof ServiceDomain
      */
-    shelfId: string;
+    ownerId: string;
     /**
      * 
      * @type {ServiceDomainStatus}
@@ -77,8 +77,8 @@ export interface ServiceDomain {
 export function instanceOfServiceDomain(value: object): value is ServiceDomain {
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('domain' in value) || value['domain'] === undefined) return false;
+    if (!('domainId' in value) || value['domainId'] === undefined) return false;
     if (!('ownerId' in value) || value['ownerId'] === undefined) return false;
-    if (!('shelfId' in value) || value['shelfId'] === undefined) return false;
     if (!('status' in value) || value['status'] === undefined) return false;
     if (!('updatedAt' in value) || value['updatedAt'] === undefined) return false;
     return true;
@@ -97,8 +97,8 @@ export function ServiceDomainFromJSONTyped(json: any, ignoreDiscriminator: boole
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'createdAt': (new Date(json['created_at'])),
         'domain': json['domain'],
+        'domainId': json['domain_id'],
         'ownerId': json['owner_id'],
-        'shelfId': json['shelf_id'],
         'status': ServiceDomainStatusFromJSON(json['status']),
         'updatedAt': (new Date(json['updated_at'])),
     };
@@ -117,8 +117,8 @@ export function ServiceDomainToJSONTyped(value?: Omit<ServiceDomain, '$schema'> 
         
         'created_at': value['createdAt'].toISOString(),
         'domain': value['domain'],
+        'domain_id': value['domainId'],
         'owner_id': value['ownerId'],
-        'shelf_id': value['shelfId'],
         'status': ServiceDomainStatusToJSON(value['status']),
         'updated_at': value['updatedAt'].toISOString(),
     };

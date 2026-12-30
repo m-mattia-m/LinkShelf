@@ -25,6 +25,7 @@ import (
 type Repository struct {
 	UserRepository             UserRepository
 	ShelfRepository            ShelfRepository
+	CustomDomainRepository     CustomDomainRepository
 	SectionRepository          SectionRepository
 	LinkRepository             LinkRepository
 	ThemeRepository            ThemeRepository
@@ -86,6 +87,11 @@ func NewRepository() (*Repository, error) {
 		return nil, err
 	}
 
+	customDomainRepo, err := NewCustomDomainRepository(db)
+	if err != nil {
+		return nil, err
+	}
+
 	statisticRepo, err := NewStatisticRepository(db)
 	if err != nil {
 		return nil, err
@@ -109,6 +115,7 @@ func NewRepository() (*Repository, error) {
 	return &Repository{
 		UserRepository:             userRepo,
 		ShelfRepository:            shelfRepo,
+		CustomDomainRepository:     customDomainRepo,
 		SectionRepository:          sectionRepo,
 		LinkRepository:             linkRepo,
 		ThemeRepository:            themeRepo,

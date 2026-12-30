@@ -29,6 +29,13 @@ beforeEach(() => {
 })
 
 describe('ShelfUrlAlert', () => {
+  it('shows nothing for a shelf on a custom domain, whose URL has no username', async () => {
+    setUserBasedPaths(true)
+    await renderAlert(buildShelf({ path: 'docs', domain: 'profile.example.com', domainId: 'domain-1', createdWithUserBasedPaths: false }))
+
+    expectNoAlert()
+  })
+
   describe('a shelf created under the same setting as now', () => {
     it('shows nothing while user-based paths are off', async () => {
       await renderAlert(buildShelf({ path: 'my-links', username: 'alice', createdWithUserBasedPaths: false }))

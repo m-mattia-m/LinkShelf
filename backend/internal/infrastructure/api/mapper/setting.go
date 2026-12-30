@@ -15,6 +15,9 @@ type SettingPageFlags struct {
 	LocalAuthEnabled         bool
 	UpgradeUrl               string
 	SidebarLinks             []model.SidebarLink
+	DnsCname                 string
+	DnsIpv4                  string
+	DnsIpv6                  string
 }
 
 func MapSettingToSettingPageResponse(languageCode string, settings []model.Setting, flags SettingPageFlags) *model.SettingPageResponse {
@@ -45,6 +48,9 @@ func MapSettingToSettingPageResponse(languageCode string, settings []model.Setti
 			LocalAuthEnabled:         flags.LocalAuthEnabled,
 			UpgradeUrl:               flags.UpgradeUrl,
 			SidebarLinks:             sidebarLinksOrEmpty(flags.SidebarLinks),
+			DnsCname:                 flags.DnsCname,
+			DnsIpv4:                  flags.DnsIpv4,
+			DnsIpv6:                  flags.DnsIpv6,
 		},
 	}
 }

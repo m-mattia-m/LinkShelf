@@ -24,6 +24,12 @@ const items = computed<NavigationMenuItem[][]>(() => [
       active: route.path.startsWith('/app/shelf')
     },
     {
+      label: t('app.domain.title'),
+      to: '/app/domains',
+      icon: 'uil-globe',
+      active: route.path.startsWith('/app/domains')
+    },
+    {
       label: t('app.theme.title'),
       to: '/app/themes',
       icon: 'uil-palette',

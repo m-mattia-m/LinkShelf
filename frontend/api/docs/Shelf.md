@@ -10,6 +10,7 @@ Name | Type
 `createdWithUserBasedPaths` | boolean
 `description` | string
 `domain` | string
+`domainId` | string
 `domainStatus` | [DomainStatus](DomainStatus.md)
 `faviconUrl` | string
 `footerCustomText` | string
@@ -40,6 +41,7 @@ const example = {
   "createdWithUserBasedPaths": null,
   "description": null,
   "domain": null,
+  "domainId": null,
   "domainStatus": null,
   "faviconUrl": null,
   "footerCustomText": null,

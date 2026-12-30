@@ -165,6 +165,13 @@ type Configuration struct {
 		// RequireReady serves a domain only while its status is "ready", and applies
 		// "one domain, one shelf" only among ready domains.
 		RequireReady bool `yaml:"requireReady"`
+		// Dns is where owners have to point their domains, shown in the DNS guide.
+		Dns struct {
+			// Cname is the host name for subdomains. Empty: the frontend's own host.
+			Cname string `yaml:"cname"`
+			Ipv4  string `yaml:"ipv4"`
+			Ipv6  string `yaml:"ipv6"`
+		} `yaml:"dns"`
 	} `yaml:"customDomains"`
 	Webhooks struct {
 		Enabled   bool              `yaml:"enabled"`
@@ -437,6 +444,10 @@ func validateWebhooks() error {
 		u, err := url.Parse(e.Url)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 			return fmt.Errorf("webhooks.endpoints[%d].url must be a full http(s) URL, got %q", i, e.Url)
+		}
+		// Renamed when domains moved to accounts. Failing is better than never calling the hook again.
+		if slices.Contains(e.Events, "shelf.domain.changed") {
+			return fmt.Errorf("webhooks.endpoints[%d].events: \"shelf.domain.changed\" is now \"domain.changed\" and its payload has domain_id instead of shelf_id", i)
 		}
 		if err := validateSecret(fmt.Sprintf("webhooks.endpoints[%d].secret", i), e.Secret); err != nil {
 			return err

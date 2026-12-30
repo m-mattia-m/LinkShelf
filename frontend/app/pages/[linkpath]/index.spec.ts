@@ -150,4 +150,23 @@ describe('public link page', () => {
     expect(screen.getByRole('link', { name: /Colored Link/ })).toHaveStyle({ backgroundColor: '#588157' })
     expect(screen.getByRole('link', { name: /Default Link/ })).not.toHaveStyle({ backgroundColor: '#000000' })
   })
+
+  it('looks the path up on the domain the page is viewed on', async () => {
+    let asked: string | undefined
+    server.use(
+      http.get(`${BASE}/v1/shelves/by-domain/:domain/:path`, ({ params }) => {
+        asked = `${params.domain}/${params.path}`
+        return HttpResponse.json(PublicShelfToJSON(buildPublicShelf({ title: 'Domain Shelf' }) as never))
+      }),
+      http.get(`${BASE}/v1/sections`, () => HttpResponse.json([])),
+      http.get(`${BASE}/v1/links`, () => HttpResponse.json([]))
+    )
+    useState<string | null>('shelf-host').value = 'profile.example.com'
+
+    await renderSuspended(LinkpathIndexPage, { route: '/music' })
+
+    await waitFor(() => expect(screen.getByText('Domain Shelf')).toBeInTheDocument())
+    expect(asked).toBe('profile.example.com/music')
+    useState<string | null>('shelf-host').value = null
+  })
 })

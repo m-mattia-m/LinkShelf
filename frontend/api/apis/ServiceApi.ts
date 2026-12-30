@@ -48,7 +48,7 @@ export interface SetServiceDomainStatusRequest {
 export class ServiceApi extends runtime.BaseAPI {
 
     /**
-     * Every shelf domain with the status an external controller reported, ordered by shelf id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
+     * Every domain of every account with the status an external controller reported, ordered by domain id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
      * List custom domains
      */
     async listServiceDomainsRaw(requestParameters: ListServiceDomainsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ServiceDomainList>> {
@@ -90,7 +90,7 @@ export class ServiceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Every shelf domain with the status an external controller reported, ordered by shelf id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
+     * Every domain of every account with the status an external controller reported, ordered by domain id and cursor paginated. Service token with the scope domains:read only, a user token is rejected. Supports If-None-Match, answering 304 when the page did not change.
      * List custom domains
      */
     async listServiceDomains(requestParameters: ListServiceDomainsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ServiceDomainList> {
@@ -99,7 +99,7 @@ export class ServiceApi extends runtime.BaseAPI {
     }
 
     /**
-     * An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the shelf does not have the domain anymore, or when another shelf is already ready on it. Service token with the scope domains:write-status only.
+     * An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the domain does not exist with that id anymore, or when another account is already ready on it. Service token with the scope domains:write-status only.
      * Set the status of a custom domain
      */
     async setServiceDomainStatusRaw(requestParameters: SetServiceDomainStatusRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ServiceDomain>> {
@@ -147,7 +147,7 @@ export class ServiceApi extends runtime.BaseAPI {
     }
 
     /**
-     * An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the shelf does not have the domain anymore, or when another shelf is already ready on it. Service token with the scope domains:write-status only.
+     * An external controller reports whether a domain is pending, ready or in error, and the DNS records the user has to set. Answers 409 when the domain does not exist with that id anymore, or when another account is already ready on it. Service token with the scope domains:write-status only.
      * Set the status of a custom domain
      */
     async setServiceDomainStatus(requestParameters: SetServiceDomainStatusRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ServiceDomain> {
