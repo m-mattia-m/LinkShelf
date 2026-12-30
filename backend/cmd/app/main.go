@@ -3,6 +3,7 @@ package main
 import (
 	"backend/internal/config"
 	"backend/internal/domain"
+	"backend/internal/infrastructure/analytics"
 	"backend/internal/infrastructure/api/controller"
 	"backend/internal/infrastructure/mailer"
 	"backend/internal/infrastructure/oidcclient"
@@ -76,6 +77,27 @@ func main() {
 	if dispatcher := webhook.New(config.WebhookEndpoints()); dispatcher != nil {
 		defer dispatcher.Close()
 		svc.Events = dispatcher
+	}
+
+	if config.Bool("analytics.enabled") {
+		if config.Bool("analytics.plausible.enabled") {
+			svc.Plausible = analytics.NewPlausible(
+				config.String("analytics.plausible.host"),
+				config.String("analytics.plausible.siteId"),
+				config.String("analytics.plausible.apiKey"),
+				config.String("app.frontendUrl"),
+			)
+			defer svc.Plausible.Close()
+		}
+		if path := strings.TrimSpace(config.String("analytics.geoip.database")); path != "" {
+			if svc.GeoIP, err = analytics.OpenGeoIP(path); err != nil {
+				zap.L().Fatal("could not open analytics.geoip.database", zap.Error(err))
+			}
+		}
+		if len(config.Strings("server.trustedProxies")) == 0 {
+			zap.L().Warn("analytics: server.trustedProxies is empty. Behind a reverse proxy every visitor would look like the same one")
+		}
+		go domain.RunAnalyticsMaintenance(context.Background(), svc.AnalyticsService)
 	}
 
 	router, err := controller.Router(svc)

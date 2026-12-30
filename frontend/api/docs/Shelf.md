@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `$schema` | string
+`analyticsEnabled` | boolean
 `createdWithUserBasedPaths` | boolean
 `description` | string
 `domain` | string
@@ -38,6 +39,7 @@ import type { Shelf } from ''
 // TODO: Update the object below with actual values
 const example = {
   "$schema": null,
+  "analyticsEnabled": null,
   "createdWithUserBasedPaths": null,
   "description": null,
   "domain": null,

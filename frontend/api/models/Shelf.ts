@@ -38,6 +38,12 @@ export interface Shelf {
      * @type {boolean}
      * @memberof Shelf
      */
+    analyticsEnabled: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof Shelf
+     */
     createdWithUserBasedPaths: boolean;
     /**
      * 
@@ -171,6 +177,7 @@ export interface Shelf {
  * Check if a given object implements the Shelf interface.
  */
 export function instanceOfShelf(value: object): value is Shelf {
+    if (!('analyticsEnabled' in value) || value['analyticsEnabled'] === undefined) return false;
     if (!('createdWithUserBasedPaths' in value) || value['createdWithUserBasedPaths'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('domain' in value) || value['domain'] === undefined) return false;
@@ -206,6 +213,7 @@ export function ShelfFromJSONTyped(json: any, ignoreDiscriminator: boolean): She
     return {
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
+        'analyticsEnabled': json['analyticsEnabled'],
         'createdWithUserBasedPaths': json['createdWithUserBasedPaths'],
         'description': json['description'],
         'domain': json['domain'],
@@ -242,6 +250,7 @@ export function ShelfToJSONTyped(value?: Omit<Shelf, '$schema'> | null, ignoreDi
 
     return {
         
+        'analyticsEnabled': value['analyticsEnabled'],
         'createdWithUserBasedPaths': value['createdWithUserBasedPaths'],
         'description': value['description'],
         'domain': value['domain'],

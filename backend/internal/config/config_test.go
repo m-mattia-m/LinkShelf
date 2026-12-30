@@ -653,3 +653,22 @@ func Test_Validate_WebhookEndpointsNeedAUrlAndAStrongSecret(t *testing.T) {
 	validWithWebhooks([]map[string]any{{"url": "https://example.com/hook", "secret": strong, "events": []string{"domain.changed"}}})
 	require.NoError(t, validate())
 }
+
+func Test_Analytics_Validation(t *testing.T) {
+	load := func(env map[string]string) error {
+		Reset()
+		for key, value := range env {
+			t.Setenv(key, value)
+		}
+		return LoadConfig()
+	}
+	t.Cleanup(Reset)
+
+	require.NoError(t, load(map[string]string{"ANALYTICS_ENABLED": "true"}))
+	require.ErrorContains(t, load(map[string]string{"ANALYTICS_INTERNAL": "false"}), "nothing is recorded")
+	require.ErrorContains(t, load(map[string]string{"ANALYTICS_PLAUSIBLE_ENABLED": "true"}), "siteId")
+	require.NoError(t, load(map[string]string{"ANALYTICS_PLAUSIBLE_SITEID": "shelves.example.org", "ANALYTICS_PLAUSIBLE_APIKEY": "very-secret"}))
+	yaml, err := RedactedYAML()
+	require.NoError(t, err)
+	require.NotContains(t, yaml, "very-secret")
+}

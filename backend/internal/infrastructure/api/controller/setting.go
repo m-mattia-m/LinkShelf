@@ -111,6 +111,7 @@ func settingPageFlags(svc *domain.Service) mapper.SettingPageFlags {
 		DnsCname:                 strings.TrimSpace(config.String("customDomains.dns.cname")),
 		DnsIpv4:                  strings.TrimSpace(config.String("customDomains.dns.ipv4")),
 		DnsIpv6:                  strings.TrimSpace(config.String("customDomains.dns.ipv6")),
+		AnalyticsDashboard:       domain.AnalyticsDashboardSource(),
 		PasswordResetEnabled:     config.Bool("authentication.passwordReset.enabled") && config.LocalAuthEnabled(),
 		LocalAuthEnabled:         config.LocalAuthEnabled(),
 		UpgradeUrl:               strings.TrimSpace(config.String("limits.upgradeUrl")),

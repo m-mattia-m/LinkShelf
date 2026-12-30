@@ -29,6 +29,14 @@ const items = computed<NavigationMenuItem[][]>(() => [
       icon: 'uil-globe',
       active: route.path.startsWith('/app/domains')
     },
+    ...(settings.value?.analyticsDashboard
+      ? [{
+          label: t('app.analytics.title'),
+          to: '/app/analytics',
+          icon: 'uil-chart',
+          active: route.path.startsWith('/app/analytics')
+        }]
+      : []),
     {
       label: t('app.theme.title'),
       to: '/app/themes',

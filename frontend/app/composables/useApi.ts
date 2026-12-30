@@ -1,4 +1,5 @@
 import {
+  AnalyticsApi,
   AuthApi,
   Configuration,
   DomainApi,
@@ -50,6 +51,7 @@ export function useApi() {
   })
 
   return {
+    analytics: new AnalyticsApi(configuration),
     auth: new AuthApi(configuration),
     shelf: new ShelfApi(configuration),
     domain: new DomainApi(configuration),

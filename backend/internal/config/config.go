@@ -173,6 +173,27 @@ type Configuration struct {
 			Ipv6  string `yaml:"ipv6"`
 		} `yaml:"dns"`
 	} `yaml:"customDomains"`
+	Analytics struct {
+		// Enabled records visits and link clicks of public shelves.
+		Enabled bool `yaml:"enabled"`
+		// Internal keeps them in the database. Off, only Plausible gets them.
+		Internal  bool `yaml:"internal"`
+		Retention struct {
+			RawDays    int `yaml:"rawDays"`
+			TotalsDays int `yaml:"totalsDays"`
+		} `yaml:"retention"`
+		Geoip struct {
+			Database      string `yaml:"database"`
+			CountryHeader string `yaml:"countryHeader"`
+		} `yaml:"geoip"`
+		Plausible struct {
+			Enabled bool   `yaml:"enabled"`
+			Host    string `yaml:"host"`
+			SiteId  string `yaml:"siteId"`
+			// ApiKey is only needed to show Plausible's numbers in the dashboard.
+			ApiKey string `yaml:"apiKey" json:"-"`
+		} `yaml:"plausible"`
+	} `yaml:"analytics"`
 	Webhooks struct {
 		Enabled   bool              `yaml:"enabled"`
 		Endpoints []WebhookEndpoint `yaml:"endpoints"`
@@ -269,6 +290,9 @@ func validate() error {
 		return err
 	}
 	if _, err := DefaultMaxShelves(); err != nil {
+		return err
+	}
+	if err := validateAnalytics(); err != nil {
 		return err
 	}
 	if err := validateWebhooks(); err != nil {
@@ -588,4 +612,27 @@ func Set(path string, val any) {
 // Reset clears all loaded configuration, mainly used by tests.
 func Reset() {
 	k = koanf.New(".")
+}
+
+func validateAnalytics() error {
+	if !Bool("analytics.enabled") {
+		return nil
+	}
+	plausible := Bool("analytics.plausible.enabled")
+	if !Bool("analytics.internal") && !plausible {
+		return fmt.Errorf("analytics.enabled needs analytics.internal or analytics.plausible.enabled, otherwise nothing is recorded")
+	}
+	if Bool("analytics.internal") && (Int("analytics.retention.rawDays") < 1 || Int("analytics.retention.totalsDays") < Int("analytics.retention.rawDays")) {
+		return fmt.Errorf("analytics.retention.rawDays must be at least 1 and totalsDays at least as long")
+	}
+	if plausible {
+		u, err := url.Parse(strings.TrimSpace(String("analytics.plausible.host")))
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return fmt.Errorf("analytics.plausible.host must be a full http(s) URL, got %q", String("analytics.plausible.host"))
+		}
+		if strings.TrimSpace(String("analytics.plausible.siteId")) == "" {
+			return fmt.Errorf("analytics.plausible.siteId must be set when analytics.plausible.enabled is true")
+		}
+	}
+	return nil
 }

@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"backend/internal/infrastructure/analytics"
 	"backend/internal/infrastructure/mailer"
 	"backend/internal/infrastructure/oidcclient"
 	"backend/internal/infrastructure/repository"
@@ -16,6 +17,7 @@ type Service struct {
 	ThemeService             ThemeService
 	SettingService           SettingService
 	StatisticService         StatisticService
+	AnalyticsService         AnalyticsService
 	AuthService              AuthService
 	EmailVerificationService EmailVerificationService
 	ImageService             ImageService
@@ -23,6 +25,9 @@ type Service struct {
 	Storage storage.Storage
 	// Events is optional, nil publishes nothing.
 	Events EventPublisher
+	// Plausible and GeoIP are optional.
+	Plausible *analytics.Plausible
+	GeoIP     *analytics.GeoIP
 }
 
 // NewService wires up every domain service. oidc and m are nil when disabled.
@@ -36,6 +41,7 @@ func NewService(repository *repository.Repository, oidc *oidcclient.Client, m ma
 	service.ThemeService = NewThemeService(repository, &service)
 	service.SettingService = NewSettingService(repository, &service)
 	service.StatisticService = NewStatisticService(repository, &service)
+	service.AnalyticsService = NewAnalyticsService(repository, &service)
 	service.AuthService = NewAuthService(repository, &service, oidc)
 	service.EmailVerificationService = NewEmailVerificationService(repository, &service, m)
 

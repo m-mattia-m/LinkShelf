@@ -31,6 +31,7 @@ type Repository struct {
 	ThemeRepository            ThemeRepository
 	SettingRepository          SettingRepository
 	StatisticRepository        StatisticRepository
+	AnalyticsRepository        AnalyticsRepository
 	RefreshTokenRepository     RefreshTokenRepository
 	OidcStateRepository        OidcStateRepository
 	EmailActionTokenRepository EmailActionTokenRepository
@@ -92,6 +93,11 @@ func NewRepository() (*Repository, error) {
 		return nil, err
 	}
 
+	analyticsRepo, err := NewAnalyticsRepository(db)
+	if err != nil {
+		return nil, err
+	}
+
 	statisticRepo, err := NewStatisticRepository(db)
 	if err != nil {
 		return nil, err
@@ -121,6 +127,7 @@ func NewRepository() (*Repository, error) {
 		ThemeRepository:            themeRepo,
 		SettingRepository:          settingRepo,
 		StatisticRepository:        statisticRepo,
+		AnalyticsRepository:        analyticsRepo,
 		RefreshTokenRepository:     refreshTokenRepo,
 		OidcStateRepository:        oidcStateRepo,
 		EmailActionTokenRepository: emailActionTokenRepo,

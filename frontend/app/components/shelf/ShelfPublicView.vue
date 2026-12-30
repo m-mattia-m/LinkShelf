@@ -40,6 +40,16 @@ const fileUrl = useFileUrl()
 const themeVars = useState<Record<string, string>>('public-shelf-theme-vars', () => ({}))
 const footer = useState<{ enabled: boolean, customText: string, socialLinks?: Record<string, string> }>('public-shelf-footer', () => ({ enabled: true, customText: '' }))
 
+// Counting must never get in the visitor's way, so failures are ignored.
+function track(linkId?: string) {
+  if (!shelf.value?.analyticsEnabled) return
+  useApi().analytics.postAnalyticsEvent(
+    { analyticsEventBody: { shelfId: shelf.value.id, linkId, referrer: linkId ? undefined : document.referrer } },
+    // The request survives leaving the page.
+    { keepalive: true }
+  ).catch(() => {})
+}
+
 // Black is the DB default, so it means "no override".
 function linkBackgroundStyle(link: Link): Record<string, string> {
   if (link.color && link.color.toLowerCase() !== '#000000') {
@@ -75,6 +85,7 @@ async function load() {
     ])
     sections.value = sectionList ?? []
     links.value = linkList ?? []
+    track()
   } catch {
     notFound.value = true
   } finally {
@@ -191,6 +202,8 @@ useSeoMeta({
               :rel="safeHref(link.link) ? 'noopener noreferrer' : undefined"
               class="flex items-center gap-3 rounded-[var(--shelf-link-radius,0.75rem)] px-4 py-3 font-medium text-[var(--shelf-link-text,white)] shadow-sm transition-transform hover:scale-[1.02] bg-[var(--shelf-link-bg,#000)]"
               :style="linkBackgroundStyle(link)"
+              @click="safeHref(link.link) && track(link.id)"
+              @auxclick="(event: MouseEvent) => event.button === 1 && safeHref(link.link) && track(link.id)"
             >
               <UIcon
                 v-if="link.icon"

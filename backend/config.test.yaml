@@ -60,6 +60,20 @@ customDomains:
     cname: ""
     ipv4: ""
     ipv6: ""
+analytics:
+  enabled: false
+  internal: true
+  retention:
+    rawDays: 30
+    totalsDays: 730
+  geoip:
+    database: ""
+    countryHeader: ""
+  plausible:
+    enabled: false
+    host: https://plausible.io
+    siteId: ""
+    apiKey: ""
 webhooks:
   enabled: false
   endpoints: []

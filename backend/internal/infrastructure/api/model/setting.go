@@ -44,6 +44,8 @@ type SettingPageBody struct {
 	DnsCname string `json:"dns_cname" bson:"dns_cname"`
 	DnsIpv4  string `json:"dns_ipv4" bson:"dns_ipv4"`
 	DnsIpv6  string `json:"dns_ipv6" bson:"dns_ipv6"`
+	// AnalyticsDashboard is where the analytics page reads from, empty without one.
+	AnalyticsDashboard string `json:"analytics_dashboard" bson:"analytics_dashboard"`
 }
 
 type SidebarLink struct {

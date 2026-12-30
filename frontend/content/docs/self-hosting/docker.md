@@ -95,7 +95,9 @@ domain, are not affected. Leave it empty if the instance is only used for shelve
 
 ## Analytics
 
-Optional, cookie-free visitor analytics via [Plausible](https://plausible.io), off by default.
+Optional, cookie-free visitor analytics via [Plausible](https://plausible.io), off by default. This is about the pages
+of the instance, for you as its operator. For the numbers of each user's shelves see
+[Analytics](/docs/self-hosting/analytics).
 
 - `NUXT_PUBLIC_PLAUSIBLE_ENABLED`: `true` to turn it on
 - `NUXT_PUBLIC_PLAUSIBLE_DOMAIN`: the site identifier registered in Plausible. Falls back to the request's hostname,

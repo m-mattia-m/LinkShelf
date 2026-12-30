@@ -18,6 +18,7 @@ type SettingPageFlags struct {
 	DnsCname                 string
 	DnsIpv4                  string
 	DnsIpv6                  string
+	AnalyticsDashboard       string
 }
 
 func MapSettingToSettingPageResponse(languageCode string, settings []model.Setting, flags SettingPageFlags) *model.SettingPageResponse {
@@ -51,6 +52,7 @@ func MapSettingToSettingPageResponse(languageCode string, settings []model.Setti
 			DnsCname:                 flags.DnsCname,
 			DnsIpv4:                  flags.DnsIpv4,
 			DnsIpv6:                  flags.DnsIpv6,
+			AnalyticsDashboard:       flags.AnalyticsDashboard,
 		},
 	}
 }

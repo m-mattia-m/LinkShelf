@@ -50,6 +50,12 @@ export interface SettingPageBody {
      * @type {string}
      * @memberof SettingPageBody
      */
+    analyticsDashboard: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof SettingPageBody
+     */
     contact: string;
     /**
      * 
@@ -173,6 +179,7 @@ export interface SettingPageBody {
 export function instanceOfSettingPageBody(value: object): value is SettingPageBody {
     if (!('about' in value) || value['about'] === undefined) return false;
     if (!('aboutShow' in value) || value['aboutShow'] === undefined) return false;
+    if (!('analyticsDashboard' in value) || value['analyticsDashboard'] === undefined) return false;
     if (!('contact' in value) || value['contact'] === undefined) return false;
     if (!('contactShow' in value) || value['contactShow'] === undefined) return false;
     if (!('dnsCname' in value) || value['dnsCname'] === undefined) return false;
@@ -209,6 +216,7 @@ export function SettingPageBodyFromJSONTyped(json: any, ignoreDiscriminator: boo
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
         'about': json['about'],
         'aboutShow': json['about_show'],
+        'analyticsDashboard': json['analytics_dashboard'],
         'contact': json['contact'],
         'contactShow': json['contact_show'],
         'dnsCname': json['dns_cname'],
@@ -245,6 +253,7 @@ export function SettingPageBodyToJSONTyped(value?: Omit<SettingPageBody, '$schem
         
         'about': value['about'],
         'about_show': value['aboutShow'],
+        'analytics_dashboard': value['analyticsDashboard'],
         'contact': value['contact'],
         'contact_show': value['contactShow'],
         'dns_cname': value['dnsCname'],

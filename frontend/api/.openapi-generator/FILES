@@ -1,3 +1,4 @@
+apis/AnalyticsApi.ts
 apis/AuthApi.ts
 apis/DomainApi.ts
 apis/LinkApi.ts
@@ -9,6 +10,15 @@ apis/StatisticApi.ts
 apis/ThemeApi.ts
 apis/UserApi.ts
 apis/index.ts
+docs/AnalyticsApi.md
+docs/AnalyticsCount.md
+docs/AnalyticsDay.md
+docs/AnalyticsEventBody.md
+docs/AnalyticsLinkTotal.md
+docs/AnalyticsReport.md
+docs/AnalyticsSession.md
+docs/AnalyticsSessionClick.md
+docs/AnalyticsShelf.md
 docs/AuthApi.md
 docs/ConfigurationBody.md
 docs/Domain.md
@@ -75,6 +85,14 @@ docs/UserLimitsPatch.md
 docs/UserRequestBodyOnlyPassword.md
 docs/VerifyEmailRequest.md
 index.ts
+models/AnalyticsCount.ts
+models/AnalyticsDay.ts
+models/AnalyticsEventBody.ts
+models/AnalyticsLinkTotal.ts
+models/AnalyticsReport.ts
+models/AnalyticsSession.ts
+models/AnalyticsSessionClick.ts
+models/AnalyticsShelf.ts
 models/ConfigurationBody.ts
 models/Domain.ts
 models/DomainBase.ts

@@ -27,6 +27,12 @@ export interface PublicShelf {
     readonly $schema?: string;
     /**
      * 
+     * @type {boolean}
+     * @memberof PublicShelf
+     */
+    analyticsEnabled: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof PublicShelf
      */
@@ -115,6 +121,7 @@ export interface PublicShelf {
  * Check if a given object implements the PublicShelf interface.
  */
 export function instanceOfPublicShelf(value: object): value is PublicShelf {
+    if (!('analyticsEnabled' in value) || value['analyticsEnabled'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('faviconUrl' in value) || value['faviconUrl'] === undefined) return false;
     if (!('footerCustomText' in value) || value['footerCustomText'] === undefined) return false;
@@ -143,6 +150,7 @@ export function PublicShelfFromJSONTyped(json: any, ignoreDiscriminator: boolean
     return {
         
         '$schema': json['$schema'] == null ? undefined : json['$schema'],
+        'analyticsEnabled': json['analyticsEnabled'],
         'description': json['description'],
         'faviconUrl': json['faviconUrl'],
         'footerCustomText': json['footerCustomText'],
@@ -171,6 +179,7 @@ export function PublicShelfToJSONTyped(value?: Omit<PublicShelf, '$schema'> | nu
 
     return {
         
+        'analyticsEnabled': value['analyticsEnabled'],
         'description': value['description'],
         'faviconUrl': value['faviconUrl'],
         'footerCustomText': value['footerCustomText'],
