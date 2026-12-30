@@ -71,6 +71,8 @@ async function add(payload: FormSubmitEvent<{ name: string }>) {
   }
 }
 
+const guideOpen = ref(false)
+
 const deleteOpen = ref(false)
 const deletingDomain = ref<Domain | null>(null)
 const deleting = ref(false)
@@ -99,9 +101,34 @@ async function confirmDelete() {
     <h1 class="text-2xl text-highlighted pb-2">
       {{ t('app.domain.title') }}
     </h1>
-    <p class="text-muted pb-4">
+    <p class="text-muted">
       {{ t('app.domain.intro') }}
     </p>
+    <div class="flex flex-wrap gap-x-4 pt-1 pb-4">
+      <UButton
+        to="/docs/self-hosting/custom-domains#add-a-custom-domain"
+        target="_blank"
+        variant="link"
+        icon="i-lucide-book-open"
+        class="px-0"
+        :label="t('app.domain.docs.add')"
+      />
+      <UButton
+        to="/docs/self-hosting/custom-domains#configure-the-dns"
+        target="_blank"
+        variant="link"
+        icon="i-lucide-network"
+        class="px-0"
+        :label="t('app.domain.docs.dns')"
+      />
+      <UButton
+        variant="link"
+        icon="i-lucide-wand-sparkles"
+        class="px-0"
+        :label="t('app.domain.guide.button')"
+        @click="guideOpen = true"
+      />
+    </div>
 
     <UForm
       ref="formRef"
@@ -214,6 +241,11 @@ async function confirmDelete() {
         />
       </UCard>
     </div>
+
+    <DomainDnsGuide
+      v-model:open="guideOpen"
+      :domains="domains"
+    />
 
     <ConfirmDialog
       v-model:open="deleteOpen"

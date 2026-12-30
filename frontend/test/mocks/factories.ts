@@ -132,6 +132,9 @@ export function buildSettingPageBody(overrides: Partial<SettingPageBody> = {}): 
     userBasedPaths: false,
     passwordResetEnabled: false,
     localAuthEnabled: true,
+    dnsCname: '',
+    dnsIpv4: '',
+    dnsIpv6: '',
     ...overrides
   } as SettingPageBody
 }

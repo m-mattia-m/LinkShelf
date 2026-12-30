@@ -37,19 +37,69 @@ This page is about domains for shelves. To make the *instance itself* reachable 
 On such a domain `/` shows the shelf on the root, and `/<path>` the shelf with that path. Without a shelf on the root,
 `/` shows "not found".
 
-## Set it up
+## Add a custom domain
 
-LinkShelf only decides what a domain shows. Getting the traffic to LinkShelf is up to your infrastructure, and it takes
-three steps for each domain:
+1. Open **Domains** in the sidebar, enter the domain, for example `profile.example.com`, and select **Add domain**.
+2. [Configure the DNS](#configure-the-dns), so the domain reaches this LinkShelf instance.
+3. Create or edit a shelf and choose the domain in the **Domain** field. Leave **Path** empty to put the shelf on the
+   root, or enter one, such as `music`.
+4. Open `https://profile.example.com`. A domain that was just added or removed can take up to a minute to take effect.
 
-1. **DNS.** Point the domain (or a wildcard such as `*.shelves.example.com`) at the same place as your LinkShelf
-   frontend, with an `A`, `AAAA` or `CNAME` record.
-2. **Routing.** Send the domain to the frontend, port `3000` of the image, not to the backend.
-3. **TLS.** Get a certificate for the domain. LinkShelf always shows `https://` in front of a domain.
+LinkShelf only decides what a domain shows. Getting the traffic to LinkShelf takes DNS, which the owner of the domain
+sets, and [routing and TLS](#routing-and-tls), which the operator of the instance sets up.
 
-Then add the domain under **Domains** in LinkShelf, open a shelf and choose it in the **Domain** field. Leave the path
-empty to put the shelf on the root. The shelf's "Open" button now goes there. A domain that was just added or removed can
-take up to a minute to take effect.
+## Configure the DNS
+
+Create the record where the DNS of your domain is managed, usually at the provider you bought it from. It has to point to
+the same place as your LinkShelf instance. If you don't run the instance yourself, ask its operator for the target.
+
+| For                 | Type    | Name      | Value             |
+|---------------------|---------|-----------|-------------------|
+| `links.example.com` | `CNAME` | `links`   | `host.example.net`|
+| `example.com`       | `A`     | `@`       | `203.0.113.10`    |
+| `example.com`, IPv6 | `AAAA`  | `@`       | `2001:db8::10`    |
+
+The first row is for a subdomain, the others for a whole domain, without anything in front.
+
+Replace the values with the host name or the IP addresses of your instance, the ones above are only examples.
+
+- Use a `CNAME` for a subdomain where you can: it keeps working when the IP address of the instance changes.
+- A whole domain (`example.com` without anything in front) can't have a `CNAME`. Use `A` and `AAAA` records, or the
+  `ALIAS`, `ANAME` or "CNAME flattening" record of your provider.
+- Remove other `A`, `AAAA` or `CNAME` records with the same name, such as a parking page of your provider. Only add an
+  `AAAA` record if the instance is reachable over IPv6.
+- A port is never part of a DNS record. It only belongs to the domain in LinkShelf.
+- If the **Domains** page lists DNS records under the domain status, add those too. They prove that the domain is yours.
+
+A change can take from a few minutes up to a day until it is visible everywhere. To check what a name points to:
+
+```bash
+dig +short profile.example.com
+```
+
+The dashboard also has a step-by-step guide for this under **Domains**. It names the
+menus of common providers and the values to enter. Tell it where your instance is reached:
+
+```yaml
+customDomains:
+  dns:
+    cname: links.example.net   # for subdomains
+    ipv4: 203.0.113.10         # for whole domains such as example.com
+    ipv6: ""
+```
+
+Without `cname`, the guide uses the host name the dashboard is opened on. Without `ipv4`
+or `ipv6`, it tells users with a whole domain to ask you for the address.
+
+## Routing and TLS
+
+This part is for the operator of the instance, once per domain unless a
+[controller](/docs/self-hosting/automating-custom-domains) does it:
+
+- **Routing.** Send the domain to the frontend, port `3000` of the image, not to the backend.
+- **TLS.** Get a certificate for the domain. LinkShelf always shows `https://` in front of a domain.
+
+A wildcard DNS record such as `*.shelves.example.com` with a matching certificate saves this work for every subdomain.
 
 ### The Host header has to arrive unchanged
 

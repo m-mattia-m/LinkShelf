@@ -166,6 +166,11 @@ authentication:
 customDomains:
   # true: a domain is served only while a controller reports it as ready.
   requireReady: false
+  # Where users have to point their domains, shown in the DNS guide. All optional.
+  dns:
+    cname: ""   # host name for subdomains; empty: the host the dashboard is opened on
+    ipv4: ""    # for whole domains such as example.com
+    ipv6: ""
 webhooks:
   enabled: false
   endpoints: []
@@ -290,7 +295,7 @@ app:
 These domains are allowed by the `app.strictOrigins` CORS check, and like `app.frontendUrl` and `server.host` they are
 reserved: no account can add them as a custom domain, so `/` on them always stays the app's own start page. Getting the
 traffic there takes the same steps as a
-[custom domain](/docs/self-hosting/custom-domains#set-it-up). In the Helm chart, add the domain to `ingress.extraHosts`
+[custom domain](/docs/self-hosting/custom-domains#routing-and-tls). In the Helm chart, add the domain to `ingress.extraHosts`
 and `ingress.tls`, and set `APP_ADDITIONALORIGINS` in `env`.
 
 ## Sidebar links

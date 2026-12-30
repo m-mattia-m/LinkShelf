@@ -56,6 +56,10 @@ limits:
   upgradeUrl: ""
 customDomains:
   requireReady: false
+  dns:
+    cname: ""
+    ipv4: ""
+    ipv6: ""
 webhooks:
   enabled: false
   endpoints: []

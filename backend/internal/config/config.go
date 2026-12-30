@@ -165,6 +165,13 @@ type Configuration struct {
 		// RequireReady serves a domain only while its status is "ready", and applies
 		// "one domain, one shelf" only among ready domains.
 		RequireReady bool `yaml:"requireReady"`
+		// Dns is where owners have to point their domains, shown in the DNS guide.
+		Dns struct {
+			// Cname is the host name for subdomains. Empty: the frontend's own host.
+			Cname string `yaml:"cname"`
+			Ipv4  string `yaml:"ipv4"`
+			Ipv6  string `yaml:"ipv6"`
+		} `yaml:"dns"`
 	} `yaml:"customDomains"`
 	Webhooks struct {
 		Enabled   bool              `yaml:"enabled"`

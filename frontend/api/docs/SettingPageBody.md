@@ -11,6 +11,9 @@ Name | Type
 `aboutShow` | boolean
 `contact` | string
 `contactShow` | boolean
+`dnsCname` | string
+`dnsIpv4` | string
+`dnsIpv6` | string
 `emailVerificationEnabled` | boolean
 `imprint` | string
 `imprintShow` | boolean
@@ -39,6 +42,9 @@ const example = {
   "aboutShow": null,
   "contact": null,
   "contactShow": null,
+  "dnsCname": null,
+  "dnsIpv4": null,
+  "dnsIpv6": null,
   "emailVerificationEnabled": null,
   "imprint": null,
   "imprintShow": null,

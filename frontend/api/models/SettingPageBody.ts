@@ -59,6 +59,24 @@ export interface SettingPageBody {
     contactShow: boolean;
     /**
      * 
+     * @type {string}
+     * @memberof SettingPageBody
+     */
+    dnsCname: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof SettingPageBody
+     */
+    dnsIpv4: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof SettingPageBody
+     */
+    dnsIpv6: string;
+    /**
+     * 
      * @type {boolean}
      * @memberof SettingPageBody
      */
@@ -157,6 +175,9 @@ export function instanceOfSettingPageBody(value: object): value is SettingPageBo
     if (!('aboutShow' in value) || value['aboutShow'] === undefined) return false;
     if (!('contact' in value) || value['contact'] === undefined) return false;
     if (!('contactShow' in value) || value['contactShow'] === undefined) return false;
+    if (!('dnsCname' in value) || value['dnsCname'] === undefined) return false;
+    if (!('dnsIpv4' in value) || value['dnsIpv4'] === undefined) return false;
+    if (!('dnsIpv6' in value) || value['dnsIpv6'] === undefined) return false;
     if (!('emailVerificationEnabled' in value) || value['emailVerificationEnabled'] === undefined) return false;
     if (!('imprint' in value) || value['imprint'] === undefined) return false;
     if (!('imprintShow' in value) || value['imprintShow'] === undefined) return false;
@@ -190,6 +211,9 @@ export function SettingPageBodyFromJSONTyped(json: any, ignoreDiscriminator: boo
         'aboutShow': json['about_show'],
         'contact': json['contact'],
         'contactShow': json['contact_show'],
+        'dnsCname': json['dns_cname'],
+        'dnsIpv4': json['dns_ipv4'],
+        'dnsIpv6': json['dns_ipv6'],
         'emailVerificationEnabled': json['email_verification_enabled'],
         'imprint': json['imprint'],
         'imprintShow': json['imprint_show'],
@@ -223,6 +247,9 @@ export function SettingPageBodyToJSONTyped(value?: Omit<SettingPageBody, '$schem
         'about_show': value['aboutShow'],
         'contact': value['contact'],
         'contact_show': value['contactShow'],
+        'dns_cname': value['dnsCname'],
+        'dns_ipv4': value['dnsIpv4'],
+        'dns_ipv6': value['dnsIpv6'],
         'email_verification_enabled': value['emailVerificationEnabled'],
         'imprint': value['imprint'],
         'imprint_show': value['imprintShow'],

@@ -40,6 +40,10 @@ type SettingPageBody struct {
 	UpgradeUrl string `json:"upgrade_url" bson:"upgrade_url"`
 	// SidebarLinks mirrors app.sidebarLinks.
 	SidebarLinks []SidebarLink `json:"sidebar_links" bson:"sidebar_links"`
+	// DnsCname, DnsIpv4 and DnsIpv6 mirror customDomains.dns, empty if unset.
+	DnsCname string `json:"dns_cname" bson:"dns_cname"`
+	DnsIpv4  string `json:"dns_ipv4" bson:"dns_ipv4"`
+	DnsIpv6  string `json:"dns_ipv6" bson:"dns_ipv6"`
 }
 
 type SidebarLink struct {

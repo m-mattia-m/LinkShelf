@@ -47,6 +47,16 @@ describe('domains page', () => {
     expect(screen.queryByText(foreign.name)).not.toBeInTheDocument()
   })
 
+  it('links to the docs on adding a domain and on the DNS', async () => {
+    await renderSuspended(DomainsPage)
+
+    for (const [name, anchor] of [['How to add a custom domain', 'add-a-custom-domain'], ['How to configure the DNS', 'configure-the-dns']]) {
+      const link = screen.getByRole('link', { name })
+      expect(link).toHaveAttribute('href', `/docs/self-hosting/custom-domains#${anchor}`)
+      expect(link).toHaveAttribute('target', '_blank')
+    }
+  })
+
   it('only lets an unused domain be deleted', async () => {
     await renderSuspended(DomainsPage)
 
