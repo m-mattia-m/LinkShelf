@@ -66,6 +66,10 @@ analytics:
   retention:
     rawDays: 30
     totalsDays: 730
+  # Events recorded per day, so that nobody can fill the disk. 0: no limit.
+  limits:
+    eventsPerDay: 100000
+    eventsPerShelfPerDay: 10000
   geoip:
     database: ""
     countryHeader: ""

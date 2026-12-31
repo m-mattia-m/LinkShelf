@@ -182,6 +182,10 @@ type Configuration struct {
 			RawDays    int `yaml:"rawDays"`
 			TotalsDays int `yaml:"totalsDays"`
 		} `yaml:"retention"`
+		Limits struct {
+			EventsPerDay         int `yaml:"eventsPerDay"`
+			EventsPerShelfPerDay int `yaml:"eventsPerShelfPerDay"`
+		} `yaml:"limits"`
 		Geoip struct {
 			Database      string `yaml:"database"`
 			CountryHeader string `yaml:"countryHeader"`
@@ -624,6 +628,9 @@ func validateAnalytics() error {
 	}
 	if Bool("analytics.internal") && (Int("analytics.retention.rawDays") < 1 || Int("analytics.retention.totalsDays") < Int("analytics.retention.rawDays")) {
 		return fmt.Errorf("analytics.retention.rawDays must be at least 1 and totalsDays at least as long")
+	}
+	if Int("analytics.limits.eventsPerDay") < 0 || Int("analytics.limits.eventsPerShelfPerDay") < 0 {
+		return fmt.Errorf("analytics.limits must not be negative, 0 means no limit")
 	}
 	if plausible {
 		u, err := url.Parse(strings.TrimSpace(String("analytics.plausible.host")))

@@ -100,17 +100,17 @@ func (mr *MockAnalyticsRepositoryMockRecorder) LinkTitles(shelfIds any) *gomock.
 }
 
 // Purge mocks base method.
-func (m *MockAnalyticsRepository) Purge(eventsBefore, totalsBefore string) error {
+func (m *MockAnalyticsRepository) Purge(eventsBefore, totalsBefore, saltsBefore string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Purge", eventsBefore, totalsBefore)
+	ret := m.ctrl.Call(m, "Purge", eventsBefore, totalsBefore, saltsBefore)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Purge indicates an expected call of Purge.
-func (mr *MockAnalyticsRepositoryMockRecorder) Purge(eventsBefore, totalsBefore any) *gomock.Call {
+func (mr *MockAnalyticsRepositoryMockRecorder) Purge(eventsBefore, totalsBefore, saltsBefore any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Purge", reflect.TypeOf((*MockAnalyticsRepository)(nil).Purge), eventsBefore, totalsBefore)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Purge", reflect.TypeOf((*MockAnalyticsRepository)(nil).Purge), eventsBefore, totalsBefore, saltsBefore)
 }
 
 // Rollup mocks base method.

@@ -6,6 +6,7 @@ import (
 	"backend/internal/infrastructure/api/mapper"
 	"backend/internal/infrastructure/api/model"
 	"context"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,26 @@ import (
 
 // eventsPerMinute is how many events one address may send.
 const eventsPerMinute = 60
+
+// maxTracking is how many events are recorded at the same time. More are dropped, so
+// that a flood cannot use up the database connections.
+const maxTracking = 8
+
+// limitKey is what the limit counts: an IPv4 address, or the /64 of an IPv6 one, which
+// is what a single subscriber usually has.
+func limitKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is6() {
+		if prefix, err := addr.Prefix(64); err == nil {
+			return prefix.String()
+		}
+	}
+	return addr.String()
+}
 
 // trackInput is the event plus what the request itself says about the visitor.
 type trackInput struct {
@@ -58,8 +79,15 @@ func (l *windowLimiter) allow(key string, now time.Time) bool {
 // TrackVisit answers the same whether the event counted or not.
 func TrackVisit(svc *domain.Service) func(c context.Context, input *trackInput) (*struct{}, error) {
 	limiter := &windowLimiter{}
+	slots := make(chan struct{}, maxTracking)
 	return func(c context.Context, input *trackInput) (*struct{}, error) {
-		if !config.Bool("analytics.enabled") || !limiter.allow(input.visit.Ip, time.Now()) {
+		if !config.Bool("analytics.enabled") || !limiter.allow(limitKey(input.visit.Ip), time.Now()) {
+			return nil, nil
+		}
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+		default:
 			return nil, nil
 		}
 		visit := input.visit

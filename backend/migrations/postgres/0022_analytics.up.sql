@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS "analytics_event" (
     CONSTRAINT pk_analytics_event PRIMARY KEY (id),
     CONSTRAINT fk_analytics_event_shelf FOREIGN KEY (shelf_id) REFERENCES "shelf"(id) ON DELETE CASCADE
 );
-CREATE INDEX idx_analytics_event_shelf_day ON "analytics_event" (shelf_id, day);
+CREATE INDEX idx_analytics_event_shelf_day ON "analytics_event" (shelf_id, day, created_at);
 CREATE INDEX idx_analytics_event_day ON "analytics_event" (day);
 
 CREATE TABLE IF NOT EXISTS "analytics_daily" (

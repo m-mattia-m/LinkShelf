@@ -24,8 +24,9 @@ type AnalyticsRepository interface {
 	LinkTitles(shelfIds []string) (map[string]string, error)
 	// Rollup adds up the events of every day before beforeDay which is not added up yet.
 	Rollup(beforeDay string) error
-	// Purge deletes added up events before eventsBefore and totals before totalsBefore.
-	Purge(eventsBefore, totalsBefore string) error
+	// Purge deletes added up events before eventsBefore, totals before totalsBefore and
+	// salts before saltsBefore.
+	Purge(eventsBefore, totalsBefore, saltsBefore string) error
 }
 
 type analyticsRepository struct {
@@ -41,7 +42,15 @@ var analyticsTotals = []string{
 	`SELECT shelf_id, day, 'view', '', COUNT(*) FROM analytics_event WHERE kind = 'view' AND %s GROUP BY shelf_id, day`,
 	`SELECT shelf_id, day, 'visitor', '', COUNT(DISTINCT session_id) FROM analytics_event WHERE kind = 'view' AND %s GROUP BY shelf_id, day`,
 	`SELECT shelf_id, day, 'link', link_id, COUNT(*) FROM analytics_event WHERE kind = 'click' AND %s GROUP BY shelf_id, day, link_id`,
-	`SELECT shelf_id, day, 'referrer', referrer, COUNT(*) FROM analytics_event WHERE kind = 'view' AND %s GROUP BY shelf_id, day, referrer`,
+	// Referrers are whatever a visitor sends: only the most frequent ones of a shelf and
+	// day are kept by name, so that the totals stay small.
+	`SELECT shelf_id, day, 'referrer', item, SUM(total) FROM (
+		SELECT shelf_id, day, CASE WHEN position <= 50 THEN referrer ELSE '` + model.AnalyticsOtherReferrers + `' END AS item, total FROM (
+			SELECT shelf_id, day, referrer, COUNT(*) AS total,
+				ROW_NUMBER() OVER (PARTITION BY shelf_id, day ORDER BY COUNT(*) DESC, referrer) AS position
+			FROM analytics_event WHERE kind = 'view' AND %s GROUP BY shelf_id, day, referrer
+		) ranked
+	) named GROUP BY shelf_id, day, item`,
 	`SELECT shelf_id, day, 'country', country, COUNT(*) FROM analytics_event WHERE kind = 'view' AND country <> '' AND %s GROUP BY shelf_id, day, country`,
 }
 
@@ -153,7 +162,7 @@ func (r *analyticsRepository) Rows(shelfIds []string, fromDay string) ([]model.A
 func (r *analyticsRepository) Events(shelfId, fromDay string, limit int) ([]model.AnalyticsEvent, error) {
 	events := []model.AnalyticsEvent{}
 	err := r.query(`SELECT shelf_id, link_id, kind, session_id, referrer, country, day, created_at FROM analytics_event
-		WHERE shelf_id = ? AND day >= ? ORDER BY created_at DESC, id DESC LIMIT ?`, func(rows *sql.Rows) error {
+		WHERE shelf_id = ? AND day >= ? ORDER BY day DESC, created_at DESC, id DESC LIMIT ?`, func(rows *sql.Rows) error {
 		var e model.AnalyticsEvent
 		if err := rows.Scan(&e.ShelfId, &e.LinkId, &e.Kind, &e.SessionId, &e.Referrer, &e.Country, &e.Day, &e.CreatedAt); err != nil {
 			return err
@@ -205,7 +214,11 @@ func (r *analyticsRepository) Rollup(beforeDay string) error {
 	return tx.Commit()
 }
 
-func (r *analyticsRepository) Purge(eventsBefore, totalsBefore string) error {
+func (r *analyticsRepository) Purge(eventsBefore, totalsBefore, saltsBefore string) error {
+	// Also without any visit today, so that yesterday's sessions cannot be traced.
+	if err := r.exec(nil, `DELETE FROM analytics_salt WHERE day < ?`, saltsBefore); err != nil {
+		return err
+	}
 	rolled, err := r.rolledThrough()
 	if err != nil {
 		return err

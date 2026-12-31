@@ -97,8 +97,8 @@ func main() {
 		if len(config.Strings("server.trustedProxies")) == 0 {
 			zap.L().Warn("analytics: server.trustedProxies is empty. Behind a reverse proxy every visitor would look like the same one")
 		}
-		go domain.RunAnalyticsMaintenance(context.Background(), svc.AnalyticsService)
 	}
+	go domain.RunAnalyticsMaintenance(context.Background(), svc.AnalyticsService)
 
 	router, err := controller.Router(svc)
 	if err != nil {

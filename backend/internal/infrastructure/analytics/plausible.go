@@ -24,6 +24,9 @@ const (
 	workers   = 2
 	// Plausible limits the Stats API to 600 requests an hour.
 	cacheFor = time.Minute
+	// The Stats API cuts answers off at pageSize rows, maxPages bounds one query.
+	pageSize = 10000
+	maxPages = 10
 )
 
 // Event is one visit or click, as Plausible needs it.
@@ -189,15 +192,23 @@ func (p *Plausible) Rows(ctx context.Context, shelfIds []string, from, to string
 	clickFilter := []any{[]any{"is", "event:goal", []string{ClickGoal}}, []any{"contains", "event:page", clicks}}
 
 	ask := func(metrics, dimensions []string, filters []any, add func(shelfId, rest string, r statsResult)) error {
-		results, err := p.query(ctx, map[string]any{
-			"site_id":    p.siteId,
-			"metrics":    metrics,
-			"dimensions": dimensions,
-			"filters":    filters,
-			"date_range": []string{from, to},
-		})
-		if err != nil {
-			return err
+		var results []statsResult
+		for page := range maxPages {
+			answer, err := p.query(ctx, map[string]any{
+				"site_id":    p.siteId,
+				"metrics":    metrics,
+				"dimensions": dimensions,
+				"filters":    filters,
+				"date_range": []string{from, to},
+				"pagination": map[string]int{"limit": pageSize, "offset": page * pageSize},
+			})
+			if err != nil {
+				return err
+			}
+			results = append(results, answer...)
+			if len(answer) < pageSize {
+				break
+			}
 		}
 		for _, r := range results {
 			if len(r.Dimensions) != len(dimensions) || len(r.Metrics) != len(metrics) {

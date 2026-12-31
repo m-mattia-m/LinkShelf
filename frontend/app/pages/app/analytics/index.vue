@@ -68,7 +68,7 @@ const links = computed(() => (report.value?.links ?? []).map(link => ({
 })))
 const referrers = computed(() => (report.value?.referrers ?? []).map(item => ({
   key: item.name,
-  name: item.name || t('app.analytics.direct'),
+  name: item.name === '(other)' ? t('app.analytics.other') : item.name || t('app.analytics.direct'),
   count: item.count
 })))
 const countries = computed(() => (report.value?.countries ?? []).map(item => ({

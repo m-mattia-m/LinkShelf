@@ -199,6 +199,7 @@
   "app.analytics.links": "Links",
   "app.analytics.referrers": "Came from",
   "app.analytics.countries": "Countries",
+  "app.analytics.other": "Other",
   "app.analytics.direct": "Direct or unknown",
   "app.analytics.deletedLink": "Deleted link",
   "app.analytics.nothing": "Nothing yet.",

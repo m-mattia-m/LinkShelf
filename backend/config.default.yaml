@@ -143,6 +143,10 @@ analytics:
   retention:
     rawDays: 30      # single visits and sessions
     totalsDays: 730  # daily totals
+  # Events recorded per day, so that nobody can fill the disk. 0: no limit.
+  limits:
+    eventsPerDay: 100000
+    eventsPerShelfPerDay: 10000
   # Country of a visitor: a header of your proxy (Cloudflare: CF-IPCountry), or a
   # country database in MaxMind format (GeoLite2, DB-IP). Both optional.
   geoip:

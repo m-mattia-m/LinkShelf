@@ -10,6 +10,9 @@ const (
 	AnalyticsCountry = "country"
 )
 
+// AnalyticsOtherReferrers is the name under which rare referrers are added up.
+const AnalyticsOtherReferrers = "(other)"
+
 // Where the dashboard reads its numbers from.
 const (
 	AnalyticsSourceInternal  = "internal"

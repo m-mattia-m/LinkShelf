@@ -14,16 +14,20 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"go.uber.org/zap"
+	"golang.org/x/net/idna"
 )
 
 const (
 	dayFormat = "2006-01-02"
+	// maxRanked bounds the links, referrers and countries of a report.
+	maxRanked = 100
 	// sessionEvents and maxSessions bound the session list of a report.
 	sessionEvents = 1000
 	maxSessions   = 50
@@ -60,11 +64,49 @@ type analyticsServiceImpl struct {
 	mu      sync.Mutex
 	saltDay string
 	salt    string
+
+	budget dailyBudget
+}
+
+// dailyBudget bounds how many events are recorded per day, so that nobody can fill
+// the disk. It counts in memory: every replica has its own, and a restart resets it.
+type dailyBudget struct {
+	mu      sync.Mutex
+	day     string
+	total   int
+	shelves map[string]int
+}
+
+// take counts one event of the shelf, false once a limit is reached. 0 means no limit.
+func (b *dailyBudget) take(day, shelfId string, perDay, perShelf int) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.day != day {
+		b.day, b.total, b.shelves = day, 0, map[string]int{}
+	}
+	if (perDay > 0 && b.total >= perDay) || (perShelf > 0 && b.shelves[shelfId] >= perShelf) {
+		return false
+	}
+	b.total++
+	b.shelves[shelfId]++
+	if b.total == perDay {
+		zap.L().Warn("analytics.limits.eventsPerDay is reached, further events of today are dropped")
+	}
+	if b.shelves[shelfId] == perShelf {
+		zap.L().Warn("analytics.limits.eventsPerShelfPerDay is reached", zap.String("shelfId", shelfId))
+	}
+	return true
 }
 
 func NewAnalyticsService(repository *repository.Repository, domain *Service) AnalyticsService {
 	return &analyticsServiceImpl{Repository: repository, Domain: domain, now: time.Now}
 }
+
+var (
+	hostPattern = regexp.MustCompile(`^[a-z0-9._:-]+$`)
+	// Two letters, which also leaves out Cloudflare's T1 (Tor).
+	countryPattern = regexp.MustCompile(`^[A-Z]{2}$`)
+)
 
 // botMarks are parts of the user agents of crawlers, previews and scripts.
 var botMarks = []string{"bot", "crawl", "spider", "slurp", "preview", "facebookexternalhit", "headless", "curl/", "wget/", "python-", "go-http-client"}
@@ -81,7 +123,9 @@ func referrerHost(raw string) string {
 		return ""
 	}
 	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-	if len(host) > 255 {
+	// Punycode, so that look-alike names stay apart in every database collation.
+	host, err = idna.ToASCII(host)
+	if err != nil || len(host) > 253 || !hostPattern.MatchString(host) {
 		return ""
 	}
 	return host
@@ -90,7 +134,7 @@ func referrerHost(raw string) string {
 func countryCode(raw string) string {
 	code := strings.ToUpper(strings.TrimSpace(raw))
 	// XX and T1 are Cloudflare's "unknown" and "Tor".
-	if len(code) != 2 || code == "XX" || code == "T1" {
+	if !countryPattern.MatchString(code) || code == "XX" {
 		return ""
 	}
 	return code
@@ -115,6 +159,11 @@ func (s *analyticsServiceImpl) Track(v Visit) error {
 			return nil
 		}
 	}
+	now := s.now().UTC()
+	day := now.Format(dayFormat)
+	if !s.budget.take(day, shelf.Id, config.Int("analytics.limits.eventsPerDay"), config.Int("analytics.limits.eventsPerShelfPerDay")) {
+		return nil
+	}
 	referrer := referrerHost(v.Referrer)
 
 	if p := s.Domain.Plausible; p != nil {
@@ -124,8 +173,6 @@ func (s *analyticsServiceImpl) Track(v Visit) error {
 		return nil
 	}
 
-	now := s.now().UTC()
-	day := now.Format(dayFormat)
 	session, err := s.sessionId(day, shelf.Id, v.Ip, v.UserAgent)
 	if err != nil {
 		return err
@@ -165,8 +212,10 @@ func (s *analyticsServiceImpl) sessionId(day, shelfId, ip, userAgent string) (st
 	return hex.EncodeToString(mac.Sum(nil))[:32], nil
 }
 
+// Maintain also runs while analytics are off, so that what was recorded before still expires.
 func (s *analyticsServiceImpl) Maintain() error {
-	if !config.Bool("analytics.enabled") || !config.Bool("analytics.internal") {
+	rawDays, totalsDays := config.Int("analytics.retention.rawDays"), config.Int("analytics.retention.totalsDays")
+	if rawDays < 1 || totalsDays < rawDays {
 		return nil
 	}
 	now := s.now().UTC()
@@ -175,8 +224,9 @@ func (s *analyticsServiceImpl) Maintain() error {
 		return fmt.Errorf("could not add up the analytics: %w", err)
 	}
 	return s.Repository.AnalyticsRepository.Purge(
-		now.AddDate(0, 0, -config.Int("analytics.retention.rawDays")).Format(dayFormat),
-		now.AddDate(0, 0, -config.Int("analytics.retention.totalsDays")).Format(dayFormat),
+		now.AddDate(0, 0, -rawDays).Format(dayFormat),
+		now.AddDate(0, 0, -totalsDays).Format(dayFormat),
+		now.Format(dayFormat),
 	)
 }
 
@@ -323,10 +373,14 @@ func addUp(report *model.AnalyticsReport, shelves []model.Shelf, titles map[stri
 
 	slices.SortStableFunc(report.Shelves, func(a, b model.AnalyticsShelf) int { return int(b.Views - a.Views) })
 	report.Links = []model.AnalyticsLinkTotal{}
-	for _, c := range counts(links) {
+	for _, c := range top(counts(links)) {
 		report.Links = append(report.Links, model.AnalyticsLinkTotal{LinkId: c.Name, Title: titles[c.Name], Clicks: c.Count})
 	}
-	report.Referrers, report.Countries = counts(referrers), counts(countries)
+	report.Referrers, report.Countries = top(counts(referrers)), top(counts(countries))
+}
+
+func top(sorted []model.AnalyticsCount) []model.AnalyticsCount {
+	return sorted[:min(len(sorted), maxRanked)]
 }
 
 // counts sorts by count, then name.
