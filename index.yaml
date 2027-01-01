@@ -13,6 +13,45 @@ entries:
         - name: Documentation
           url: https://github.com/m-mattia-m/LinkShelf/tree/main/charts/linkshelf
     apiVersion: v2
+    appVersion: v0.16.0
+    created: "2027-01-01T12:38:31.344523838Z"
+    dependencies:
+    - alias: postgresql
+      condition: postgresql.enabled
+      name: postgres
+      repository: https://groundhog2k.github.io/helm-charts/
+      version: 1.6.8
+    description: LinkShelf, an open-source alternative to Linktree.
+    digest: 671842aef5a992de6f327d6e38433620ad18738138bd0f1be1d1fc1e07a912b5
+    home: https://github.com/m-mattia-m/LinkShelf
+    icon: https://raw.githubusercontent.com/m-mattia-m/LinkShelf/main/branding/LinkShelf.png
+    keywords:
+    - linkshelf
+    - linktree
+    - links
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: m-mattia-m
+      url: https://github.com/m-mattia-m
+    name: linkshelf
+    sources:
+    - https://github.com/m-mattia-m/LinkShelf
+    type: application
+    urls:
+    - https://github.com/m-mattia-m/LinkShelf/releases/download/linkshelf-0.16.0/linkshelf-0.16.0.tgz
+    version: 0.16.0
+  - annotations:
+      artifacthub.io/images: |
+        - name: linkshelf
+          image: ghcr.io/m-mattia-m/linkshelf:latest
+          platforms:
+            - linux/amd64
+            - linux/arm64
+      artifacthub.io/license: AGPL-3.0-only
+      artifacthub.io/links: |
+        - name: Documentation
+          url: https://github.com/m-mattia-m/LinkShelf/tree/main/charts/linkshelf
+    apiVersion: v2
     appVersion: v0.15.0
     created: "2026-12-30T15:29:48.149188708Z"
     dependencies:
@@ -734,4 +773,4 @@ entries:
     urls:
     - https://github.com/m-mattia-m/LinkShelf/releases/download/linkshelf-0.1.2/linkshelf-0.1.2.tgz
     version: 0.1.2
-generated: "2026-12-30T15:29:48.149248517Z"
+generated: "2027-01-01T12:38:31.344658792Z"
