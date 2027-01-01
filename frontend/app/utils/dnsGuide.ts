@@ -78,3 +78,9 @@ export function dnsRecords(parts: DomainParts, provider: string, target: DnsTarg
   if (!records.length && provider === 'cloudflare') records.push({ type: 'CNAME', name: '@', value: target.cname })
   return records
 }
+
+/** The name of a record as it is entered at a provider, which adds the domain itself. */
+export function relativeRecordName(name: string, zone: string): string {
+  if (name === zone) return '@'
+  return name.endsWith(`.${zone}`) ? name.slice(0, -zone.length - 1) : name
+}
