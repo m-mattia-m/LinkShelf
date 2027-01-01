@@ -9,11 +9,12 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false })
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const toast = useToast()
 const domainStore = useDomainStore()
 const settings = useState('settings') as unknown as Ref<SettingPageBody | null>
 const instanceHost = useRequestURL().hostname
+const siteUrl = useRuntimeConfig().public.siteUrl
 
 const STEPS = ['domain', 'provider', 'open', 'record', 'check'] as const
 const step = ref(0)
@@ -41,7 +42,29 @@ const target = computed(() => ({
   ipv4: settings.value?.dnsIpv4 ?? '',
   ipv6: settings.value?.dnsIpv6 ?? ''
 }))
-const records = computed(() => dnsRecords(parts.value, providerId.value, target.value))
+
+const domainName = computed(() => normalizeShelfDomain(domain.value))
+const ownDomain = computed(() => props.domains.find(own => own.name === domainName.value))
+const status = computed(() => ownDomain.value?.status)
+
+// What a controller asks for, with the names as a provider expects them: without the domain itself.
+const statusRecords = computed(() => (status.value?.records ?? []).map(record => ({
+  type: record.type,
+  name: relativeRecordName(record.name, parts.value.zone),
+  value: record.value
+})))
+const isTraffic = (record: { type: string }) => ['CNAME', 'A', 'AAAA'].includes(record.type)
+
+// A whole domain can't have the CNAME a controller asks for, so it gets the addresses instead.
+const trafficRecords = computed(() => {
+  const asked = statusRecords.value.filter(isTraffic)
+  return parts.value.name && asked.length ? asked : dnsRecords(parts.value, providerId.value, target.value)
+})
+// Such as the TXT record which proves that the domain is the user's.
+const proofRecords = computed(() => statusRecords.value.filter(record => !isTraffic(record)))
+const records = computed(() => [...proofRecords.value, ...trafficRecords.value])
+// LinkShelf Cloud always asks for a proof, which is there a moment after the domain was added.
+const proofPending = computed(() => isCloudSite(siteUrl) && !localOnly.value && !proofRecords.value.length)
 // A provider can't point anyone at "localhost" or take an address as a CNAME.
 const noPublicAddress = computed(() =>
   records.value.some(record => record.type === 'CNAME' && /(^|\.)localhost$|^[\d.]+$|^\[/.test(record.value)))
@@ -67,28 +90,35 @@ const instructions = computed(() => {
   return list
 })
 
-const fields = computed<('name' | 'value')[]>(() => provider.value?.noNameField ? ['value'] : ['name', 'value'])
+// A proof has a name of its own, also where the other record is opened on the subdomain itself.
+function fieldsOf(record: { type: string }): ('name' | 'value')[] {
+  return provider.value?.noNameField && isTraffic(record) ? ['value'] : ['name', 'value']
+}
 
 // What saving is called where it is more than a "Save" button.
 const saveText = computed(() => ['hostpoint', 'strato'].includes(providerId.value)
   ? t(`app.domain.guide.provider.${providerId.value}.save`)
   : t('app.domain.guide.record.save'))
 
-// The field as the chosen provider calls it.
-function fieldLabel(field: 'name' | 'value'): string {
-  return t(`app.domain.guide.provider.${providerId.value}.${field}Field`)
+// The field as the chosen provider calls it, which is only known for the records of the traffic.
+function fieldLabel(field: 'name' | 'value', record: { type: string }): string {
+  const key = `app.domain.guide.provider.${providerId.value}.${field}Field`
+  return te(key) && (field === 'name' || isTraffic(record)) ? t(key) : t(`app.shelf.domainStatus.${field}`)
+}
+
+function recordTitle(record: { type: string }): string {
+  const key = `app.shelf.domainStatus.record.${record.type}.title`
+  return te(key) ? t(key) : record.type
 }
 
 const testUrl = computed(() => `https://${normalizeShelfDomain(domain.value)}`)
-const checkerUrl = computed(() => `https://dnschecker.org/#${records.value[0]?.type ?? 'A'}/${parts.value.host}`)
+const checkerUrl = computed(() => `https://dnschecker.org/#${trafficRecords.value[0]?.type ?? 'A'}/${parts.value.host}`)
 
-// Without being added, LinkShelf and whatever routes its domains know nothing about it.
-const domainName = computed(() => normalizeShelfDomain(domain.value))
-const added = computed(() => props.domains.some(own => own.name === domainName.value))
+// The domain is added before its records are shown: only then are all of them known.
 const adding = ref(false)
 
-async function finish() {
-  if (!added.value) {
+async function next() {
+  if (current.value === 'domain' && !ownDomain.value) {
     adding.value = true
     try {
       await domainStore.create(domainName.value)
@@ -99,8 +129,19 @@ async function finish() {
       adding.value = false
     }
   }
-  open.value = false
+  step.value++
 }
+
+// A controller writes the records and the state a little after the domain was added.
+const STATUS_POLL_MS = 5_000
+let statusPoll: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  statusPoll = setInterval(() => {
+    if (!open.value || !ownDomain.value || status.value?.state === 'ready' || document.hidden) return
+    domainStore.fetch().catch(() => { /* The next one may work. */ })
+  }, STATUS_POLL_MS)
+})
+onBeforeUnmount(() => clearInterval(statusPoll))
 
 async function copy(value: string) {
   await navigator.clipboard.writeText(value)
@@ -237,14 +278,22 @@ async function copy(value: string) {
         class="space-y-3"
       >
         <UAlert
-          v-if="!records.length"
+          v-if="!trafficRecords.length"
           color="warning"
           variant="subtle"
           icon="i-lucide-triangle-alert"
           :title="t('app.domain.guide.record.needAddress.title')"
           :description="t('app.domain.guide.record.needAddress.description', params)"
         />
-        <template v-else>
+        <UAlert
+          v-if="proofPending"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-clock"
+          :description="t('app.domain.guide.record.proofPending')"
+          data-testid="proof-pending"
+        />
+        <template v-if="records.length">
           <p class="text-sm text-muted">
             {{ t('app.domain.guide.record.intro', { count: records.length }) }}
           </p>
@@ -257,10 +306,13 @@ async function copy(value: string) {
           />
           <dl
             v-for="record in records"
-            :key="record.type"
+            :key="`${record.type} ${record.name}`"
             class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-md border border-default p-3 text-sm"
             data-testid="dns-record"
           >
+            <dt class="col-span-3 font-medium text-highlighted">
+              {{ recordTitle(record) }}
+            </dt>
             <dt class="text-muted">
               {{ t('app.shelf.domainStatus.type') }}
             </dt>
@@ -268,11 +320,11 @@ async function copy(value: string) {
               {{ record.type }}
             </dd>
             <template
-              v-for="field in fields"
+              v-for="field in fieldsOf(record)"
               :key="field"
             >
               <dt class="text-muted">
-                {{ fieldLabel(field) }}
+                {{ fieldLabel(field, record) }}
               </dt>
               <dd class="font-mono break-all">
                 {{ record[field] }}
@@ -283,17 +335,20 @@ async function copy(value: string) {
                   color="neutral"
                   variant="ghost"
                   size="xs"
-                  :aria-label="`${t('app.shelf.domainStatus.copy')}: ${fieldLabel(field)} ${record.type}`"
+                  :aria-label="`${t('app.shelf.domainStatus.copy')}: ${fieldLabel(field, record)} ${record.type}`"
                   @click="copy(record[field])"
                 />
               </dd>
             </template>
           </dl>
           <ul class="list-disc space-y-1 ps-5 text-sm">
+            <li v-if="proofRecords.length">
+              {{ t('app.domain.guide.record.proof', params) }}
+            </li>
             <li v-if="providerId === 'cloudflare'">
               {{ t('app.domain.guide.record.cloudflareProxy') }}
             </li>
-            <li v-if="fields.includes('name') && records.some(record => record.name === '@')">
+            <li v-if="records.some(record => record.name === '@' && fieldsOf(record).includes('name'))">
               {{ t('app.domain.guide.record.atSign', { sign: '@' }) }}
             </li>
             <li>{{ t('app.domain.guide.record.ttl') }}</li>
@@ -307,10 +362,11 @@ async function copy(value: string) {
         v-else
         class="space-y-3 text-sm"
       >
+        <ShelfDomainStatus
+          v-if="status"
+          :status="{ ...status, records: [] }"
+        />
         <ol class="list-decimal space-y-2 ps-5">
-          <li v-if="!added">
-            {{ t('app.domain.guide.check.add', params) }}
-          </li>
           <li>{{ t('app.domain.guide.check.wait') }}</li>
           <li>{{ t('app.domain.guide.check.checker', params) }}</li>
           <li>{{ t('app.domain.guide.check.shelf', params) }}</li>
@@ -351,17 +407,17 @@ async function copy(value: string) {
       />
       <UButton
         v-if="!isLast"
-        :label="t('app.domain.guide.next')"
+        :label="current === 'domain' && !ownDomain ? t('app.domain.add') : t('app.domain.guide.next')"
         trailing-icon="i-lucide-arrow-right"
         :disabled="!canContinue"
-        @click="step++"
+        :loading="adding"
+        @click="next"
       />
       <UButton
         v-else
-        :label="added ? t('app.domain.guide.done') : t('app.domain.add')"
-        :icon="added ? 'i-lucide-check' : 'i-lucide-plus'"
-        :loading="adding"
-        @click="finish"
+        :label="t('app.domain.guide.done')"
+        icon="i-lucide-check"
+        @click="open = false"
       />
     </template>
   </UModal>

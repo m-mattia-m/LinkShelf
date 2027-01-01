@@ -46,9 +46,8 @@ they aren't there yet. Create each of them at your DNS provider and copy the nam
   of your provider. If it has none, the step-by-step guide on the **Domains** page shows an `A` record to use instead.
 - On Cloudflare, set **Proxy status** to **DNS only**.
 
-Not sure where to find these settings? Select **Step-by-step DNS guide** on the **Domains** page. It names the menus of
-common providers, and adds the domain at the end if you haven't yet. The guide only covers the record for your visitors, the
-`TXT` record is always under **Domain status**.
+Not sure where to find these settings? Select **Step-by-step DNS guide** on the **Domains** page. It adds the domain if you
+haven't yet, names the menus of common providers and shows every record to create, including the `TXT` record.
 
 ## 3. Wait for the verification
 
