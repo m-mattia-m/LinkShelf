@@ -16,6 +16,8 @@ on:
       - 'ci/**'
       - 'build/**'
       - 'perf/**'
+      # Branches pushed by AI agents.
+      - 'claude/**'
       # Dependabot's own branch prefix - without this, CI never runs on its
       # PRs, so the "require status checks" branch rule can never be
       # satisfied and auto-merge hangs forever waiting on a check that was
