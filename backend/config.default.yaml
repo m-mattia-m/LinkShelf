@@ -134,6 +134,32 @@ customDomains:
     # Addresses of the instance, for whole domains such as example.com (A and AAAA records).
     ipv4: ""
     ipv6: ""
+# Visits and link clicks of public shelves, without cookies. Owners see the numbers of
+# their own shelves. Behind a reverse proxy set server.trustedProxies.
+analytics:
+  enabled: false
+  # Keep the data in this database. false: only send it to Plausible.
+  internal: true
+  retention:
+    rawDays: 30      # single visits and sessions
+    totalsDays: 730  # daily totals
+  # Events recorded per day, so that nobody can fill the disk. 0: no limit.
+  limits:
+    eventsPerDay: 100000
+    eventsPerShelfPerDay: 10000
+  # Country of a visitor: a header of your proxy (Cloudflare: CF-IPCountry), or a
+  # country database in MaxMind format (GeoLite2, DB-IP). Both optional.
+  geoip:
+    database: ""
+    countryHeader: ""
+  plausible:
+    enabled: false
+    host: https://plausible.io
+    # siteId is the domain of the site to track e.g. example.com
+    siteId: ""
+    # Stats API key, only needed to show the numbers here when internal is false.
+    # can be issued at https://plausible.io/settings/api-keys
+    apiKey: ""
 webhooks:
   # Notifies external services that something changed. Best effort, see the docs
   # "Automating custom domains". The receiver must be able to resync from the API.

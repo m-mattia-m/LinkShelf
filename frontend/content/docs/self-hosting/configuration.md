@@ -171,6 +171,24 @@ customDomains:
     cname: ""   # host name for subdomains; empty: the host the dashboard is opened on
     ipv4: ""    # for whole domains such as example.com
     ipv6: ""
+# Visits and link clicks of public shelves, see the page "Analytics".
+analytics:
+  enabled: false
+  internal: true
+  retention:
+    rawDays: 30
+    totalsDays: 730
+  limits:           # events recorded per day, 0: no limit
+    eventsPerDay: 100000
+    eventsPerShelfPerDay: 10000
+  geoip:
+    database: ""
+    countryHeader: ""
+  plausible:
+    enabled: false
+    host: https://plausible.io
+    siteId: ""
+    apiKey: ""
 webhooks:
   enabled: false
   endpoints: []

@@ -19,6 +19,8 @@ type PublicShelf struct {
 	// FaviconUrl and LogoUrl are paths on the API, "" when nothing is uploaded.
 	FaviconUrl string `json:"faviconUrl" bson:"faviconUrl"`
 	LogoUrl    string `json:"logoUrl" bson:"logoUrl"`
+	// AnalyticsEnabled tells the public page to report visits and clicks.
+	AnalyticsEnabled bool `json:"analyticsEnabled" bson:"analyticsEnabled"`
 }
 
 // Domain states reported by an external controller.

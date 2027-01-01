@@ -9,6 +9,7 @@ Name | Type
 `$schema` | string
 `about` | string
 `aboutShow` | boolean
+`analyticsDashboard` | string
 `contact` | string
 `contactShow` | boolean
 `dnsCname` | string
@@ -40,6 +41,7 @@ const example = {
   "$schema": null,
   "about": null,
   "aboutShow": null,
+  "analyticsDashboard": null,
   "contact": null,
   "contactShow": null,
   "dnsCname": null,

@@ -105,6 +105,26 @@ func Router(svc *domain.Service) (*gin.Engine, error) {
 	// Uploaded logos and favicons.
 	router.GET(repository.FilesPath+":name", serveFile(svc))
 
+	// --- Analytics -------------------------------------------------------
+	huma.Register(api, huma.Operation{
+		Method:        http.MethodPost,
+		OperationID:   "post-analytics-event",
+		Summary:       "Record a visit or link click",
+		Description:   "Called by the public shelf page while analytics are enabled. Requires no authentication. Always answers 204, also for events which are not counted.",
+		Path:          "/v1/analytics/events",
+		Tags:          []string{"Analytics"},
+		DefaultStatus: http.StatusNoContent,
+	}, TrackVisit(svc))
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "get-analytics-report",
+		Summary:     "Get analytics",
+		Description: "Visits and link clicks of one shelf or of all of your own. Responds 404 while there is no dashboard.",
+		Path:        "/v1/analytics",
+		Tags:        []string{"Analytics"},
+		Security:    bearerSecurity(),
+	}, GetAnalyticsReport(svc))
+
 	// --- Auth -----------------------------------------------------------
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodPost,

@@ -60,6 +60,24 @@ customDomains:
     cname: ""
     ipv4: ""
     ipv6: ""
+analytics:
+  enabled: false
+  internal: true
+  retention:
+    rawDays: 30
+    totalsDays: 730
+  # Events recorded per day, so that nobody can fill the disk. 0: no limit.
+  limits:
+    eventsPerDay: 100000
+    eventsPerShelfPerDay: 10000
+  geoip:
+    database: ""
+    countryHeader: ""
+  plausible:
+    enabled: false
+    host: https://plausible.io
+    siteId: ""
+    apiKey: ""
 webhooks:
   enabled: false
   endpoints: []

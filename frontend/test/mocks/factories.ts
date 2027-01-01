@@ -135,6 +135,7 @@ export function buildSettingPageBody(overrides: Partial<SettingPageBody> = {}): 
     dnsCname: '',
     dnsIpv4: '',
     dnsIpv6: '',
+    analyticsDashboard: '',
     ...overrides
   } as SettingPageBody
 }

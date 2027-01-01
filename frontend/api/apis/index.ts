@@ -1,5 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './AnalyticsApi';
 export * from './AuthApi';
 export * from './DomainApi';
 export * from './LinkApi';

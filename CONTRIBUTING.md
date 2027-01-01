@@ -45,11 +45,22 @@ You need Go (version in [backend/go.mod](backend/go.mod)), Node.js 24 or newer a
 ### Secrets
 
 The backend refuses to start without a random JWT secret of at least 32 bytes, and there is no default admin. Create a
-`.env` in the repository root once (it is git-ignored):
+`.env` in the repository root once (it is git-ignored). The first command generates the secrets, the second passes them
+on under the names the backend knows:
 
 ```bash
 printf 'LINKSHELF_JWT_SECRET=%s\nLINKSHELF_ADMIN_PASSWORD=%s\n' "$(openssl rand -base64 48)" "$(openssl rand -base64 18)" > .env
 ```
+
+```bash
+cat >> .env <<'EOT'
+AUTHENTICATION_JWTSECRET="$LINKSHELF_JWT_SECRET"
+AUTHENTICATION_BOOTSTRAPADMIN_EMAIL=admin@linkshelf.local
+AUTHENTICATION_BOOTSTRAPADMIN_PASSWORD="$LINKSHELF_ADMIN_PASSWORD"
+EOT
+```
+
+If you already have a `.env`, only run the second command.
 
 `compose.dev.yaml` reads this file and creates the admin `admin@linkshelf.local` with that password on the first start.
 
@@ -66,17 +77,18 @@ Start the backend on http://localhost:8085:
 
 ```bash
 cd backend
-source ../.env && AUTHENTICATION_JWTSECRET="$LINKSHELF_JWT_SECRET" AUTHENTICATION_BOOTSTRAPADMIN_EMAIL=admin@linkshelf.local AUTHENTICATION_BOOTSTRAPADMIN_PASSWORD="$LINKSHELF_ADMIN_PASSWORD" go run ./cmd/app
+set -a && source .env && set +a && go run ./cmd/app
 ```
 
-The backend does not read `.env` itself, and only knows its own variable names (`AUTHENTICATION_JWTSECRET`, not
-`LINKSHELF_JWT_SECRET`), so `source ../.env && go run ./cmd/app` fails with `authentication.jwtSecret must be set`.
+The backend does not read `.env` itself. `set -a` exports every variable that `source` defines, so that `go run` receives
+them, and `set +a` turns this off again. Without it the backend fails with `authentication.jwtSecret must be set`. The
+variables stay set in that terminal and override the values in the YAML files.
 
-Alternatively, put your settings in `backend/config.local.yaml` (git-ignored). It only needs the keys that differ from
-[config.default.yaml](backend/config.default.yaml), at least `authentication.jwtSecret`:
+To use your own settings, put them in `backend/config.local.yaml` (git-ignored). It only needs the keys that differ from
+[config.default.yaml](backend/config.default.yaml). Then add this line to `.env`:
 
 ```bash
-CONFIGURATION_FILE_PATH=config.local.yaml go run ./cmd/app
+CONFIGURATION_FILE_PATH=config.local.yaml
 ```
 
 Start the frontend on http://localhost:3000, in a second terminal from the repository root:

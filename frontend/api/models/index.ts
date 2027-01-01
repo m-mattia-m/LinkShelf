@@ -1,5 +1,13 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './AnalyticsCount';
+export * from './AnalyticsDay';
+export * from './AnalyticsEventBody';
+export * from './AnalyticsLinkTotal';
+export * from './AnalyticsReport';
+export * from './AnalyticsSession';
+export * from './AnalyticsSessionClick';
+export * from './AnalyticsShelf';
 export * from './ConfigurationBody';
 export * from './Domain';
 export * from './DomainBase';

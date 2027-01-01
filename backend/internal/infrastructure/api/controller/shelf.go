@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"backend/internal/config"
 	"backend/internal/domain"
 	"backend/internal/infrastructure/api/mapper"
 	"backend/internal/infrastructure/api/model"
@@ -71,7 +72,7 @@ func GetPublicShelfByPath(svc *domain.Service) func(c context.Context, input *mo
 			return nil, huma.Error404NotFound("shelf not found")
 		}
 
-		return mapper.MapShelfToPublicShelfResponse(*shelf), nil
+		return publicShelf(*shelf), nil
 	}
 }
 
@@ -85,7 +86,7 @@ func GetPublicShelfByDomainAndPath(svc *domain.Service) func(c context.Context, 
 		if shelf == nil {
 			return nil, huma.Error404NotFound("shelf not found")
 		}
-		return mapper.MapShelfToPublicShelfResponse(*shelf), nil
+		return publicShelf(*shelf), nil
 	}
 }
 
@@ -101,7 +102,7 @@ func GetPublicShelfByDomain(svc *domain.Service) func(c context.Context, input *
 			return nil, huma.Error404NotFound("shelf not found")
 		}
 
-		return mapper.MapShelfToPublicShelfResponse(*shelf), nil
+		return publicShelf(*shelf), nil
 	}
 }
 
@@ -117,7 +118,7 @@ func GetPublicShelfByUsernameAndPath(svc *domain.Service) func(c context.Context
 			return nil, huma.Error404NotFound("shelf not found")
 		}
 
-		return mapper.MapShelfToPublicShelfResponse(*shelf), nil
+		return publicShelf(*shelf), nil
 	}
 }
 
@@ -152,4 +153,11 @@ func DeleteShelf(svc *domain.Service) func(c context.Context, input *model.Shelf
 
 		return nil, nil
 	}
+}
+
+// publicShelf also tells the page whether to report visits.
+func publicShelf(shelf model.Shelf) *model.PublicShelfResponse {
+	response := mapper.MapShelfToPublicShelfResponse(shelf)
+	response.Body.AnalyticsEnabled = config.Bool("analytics.enabled")
+	return response
 }

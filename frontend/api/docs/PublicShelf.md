@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `$schema` | string
+`analyticsEnabled` | boolean
 `description` | string
 `faviconUrl` | string
 `footerCustomText` | string
@@ -30,6 +31,7 @@ import type { PublicShelf } from ''
 // TODO: Update the object below with actual values
 const example = {
   "$schema": null,
+  "analyticsEnabled": null,
   "description": null,
   "faviconUrl": null,
   "footerCustomText": null,
