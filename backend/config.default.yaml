@@ -155,8 +155,10 @@ analytics:
   plausible:
     enabled: false
     host: https://plausible.io
+    # siteId is the domain of the site to track e.g. example.com
     siteId: ""
     # Stats API key, only needed to show the numbers here when internal is false.
+    # can be issued at https://plausible.io/settings/api-keys
     apiKey: ""
 webhooks:
   # Notifies external services that something changed. Best effort, see the docs

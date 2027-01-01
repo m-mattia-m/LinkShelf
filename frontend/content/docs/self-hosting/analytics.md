@@ -118,6 +118,23 @@ shelf or a year of its totals about a second or less.
 The backend sends each visit to Plausible with the visitor's IP address and browser, which Plausible needs to tell
 visitors apart. Shelves appear as `/shelves/<shelf id>/view`, clicks as `/shelves/<shelf id>/links/<link id>`.
 
+### See which link was clicked
+
+Each click is a custom event `Link click` with the title of the link in the
+[custom property](https://plausible.io/docs/custom-props/introduction) `link`. Plausible does not show it by itself:
+
+1. In the site settings, open **Goals**, choose **Add goal** and **Custom event**, and enter `Link click`. Clicks which
+   Plausible received before are counted too.
+2. In the site settings, open **Custom properties** and add `link`.
+3. In the dashboard, click **Link click** in the **Goals** section at the bottom. The **Properties** tab lists the clicks
+   per link title.
+
+Links with the same title are counted together. On Plausible Cloud, custom properties need the Business plan. Without
+them, the paths of the clicks still tell the links apart, by ID.
+
+Plausible only shows totals, not which visitor or session clicked which link. For that, keep `internal: true` and pick a
+single shelf on the Analytics page of LinkShelf: **Latest sessions** lists the links each session opened.
+
 ### Plausible only
 
 ```yaml
