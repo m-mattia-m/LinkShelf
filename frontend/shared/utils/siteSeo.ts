@@ -19,3 +19,8 @@ export function isSiteHost(siteUrl: unknown, host: string): boolean {
   if (origin === '' || host === '') return false
   return host.toLowerCase() === new URL(origin).host.toLowerCase()
 }
+
+/** Whether this is LinkShelf Cloud, where routing and certificates are taken care of, and not a self-hosted instance. */
+export function isCloudSite(siteUrl: unknown): boolean {
+  return siteOrigin(siteUrl).toLowerCase() === 'https://linkshelf.cloud'
+}

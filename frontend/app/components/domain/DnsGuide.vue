@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Domain, SettingPageBody } from '~~/api'
+import { useDomainStore } from '~/stores/domain'
 
 const props = defineProps<{
   // The account's domains, to pick from instead of typing.
@@ -10,6 +11,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
 const toast = useToast()
+const domainStore = useDomainStore()
 const settings = useState('settings') as unknown as Ref<SettingPageBody | null>
 const instanceHost = useRequestURL().hostname
 
@@ -79,6 +81,26 @@ function fieldLabel(field: 'name' | 'value'): string {
 
 const testUrl = computed(() => `https://${normalizeShelfDomain(domain.value)}`)
 const checkerUrl = computed(() => `https://dnschecker.org/#${records.value[0]?.type ?? 'A'}/${parts.value.host}`)
+
+// Without being added, LinkShelf and whatever routes its domains know nothing about it.
+const domainName = computed(() => normalizeShelfDomain(domain.value))
+const added = computed(() => props.domains.some(own => own.name === domainName.value))
+const adding = ref(false)
+
+async function finish() {
+  if (!added.value) {
+    adding.value = true
+    try {
+      await domainStore.create(domainName.value)
+    } catch (err) {
+      await handleApiError(err)
+      return
+    } finally {
+      adding.value = false
+    }
+  }
+  open.value = false
+}
 
 async function copy(value: string) {
   await navigator.clipboard.writeText(value)
@@ -286,6 +308,9 @@ async function copy(value: string) {
         class="space-y-3 text-sm"
       >
         <ol class="list-decimal space-y-2 ps-5">
+          <li v-if="!added">
+            {{ t('app.domain.guide.check.add', params) }}
+          </li>
           <li>{{ t('app.domain.guide.check.wait') }}</li>
           <li>{{ t('app.domain.guide.check.checker', params) }}</li>
           <li>{{ t('app.domain.guide.check.shelf', params) }}</li>
@@ -315,7 +340,7 @@ async function copy(value: string) {
       </div>
     </template>
 
-    <template #footer="{ close }">
+    <template #footer>
       <UButton
         :label="t('app.domain.guide.back')"
         color="neutral"
@@ -333,9 +358,10 @@ async function copy(value: string) {
       />
       <UButton
         v-else
-        :label="t('app.domain.guide.done')"
-        icon="i-lucide-check"
-        @click="close"
+        :label="added ? t('app.domain.guide.done') : t('app.domain.add')"
+        :icon="added ? 'i-lucide-check' : 'i-lucide-plus'"
+        :loading="adding"
+        @click="finish"
       />
     </template>
   </UModal>

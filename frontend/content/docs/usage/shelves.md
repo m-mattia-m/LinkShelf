@@ -20,7 +20,8 @@ A shelf is reached through a path on the instance, or through one of your own do
 - With [user-based paths](/docs/self-hosting/configuration#user-based-paths), two users can both have `/profile`
 - Without them, paths are unique on the instance, and words like `app`, `auth` or `docs` are reserved
 - Only one shelf can be on the root of a domain, any number can be under paths
-- Domain setup needs DNS and a reverse proxy, see [Custom domains](/docs/self-hosting/custom-domains)
+- Domain setup needs DNS and a reverse proxy, see [Custom domains](/docs/self-hosting/custom-domains). On LinkShelf
+  Cloud only the DNS, see [Custom domains on Cloud](/docs/cloud/custom-domains)
 
 Changing the username in your profile changes the URL of your shelves without a domain when user-based paths are on. The app asks
 before it does.

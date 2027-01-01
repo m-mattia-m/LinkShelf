@@ -1,8 +1,10 @@
 import { renderSuspended } from '@nuxt/test-utils/runtime'
-import { fireEvent, screen } from '@testing-library/vue'
+import { fireEvent, screen, waitFor } from '@testing-library/vue'
+import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SettingPageBody } from '~~/api'
 import { buildSettingPageBody } from '../../../test/mocks/factories'
+import { server } from '../../../test/mocks/server'
 import DnsGuide from './DnsGuide.vue'
 
 beforeEach(() => {
@@ -73,5 +75,37 @@ describe('DNS guide', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await fireEvent.update(screen.getByRole('textbox', { name: 'Domain name' }), 'links.example.com')
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
+  })
+
+  async function finishWith(status: number) {
+    const sent: unknown[] = []
+    server.use(
+      http.get('http://localhost:8085/v1/domains', () => HttpResponse.json([])),
+      http.post('http://localhost:8085/v1/domains', async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ id: 'domain-2', name: 'new.example.com', userId: 'user-1' }, { status })
+      })
+    )
+    await openGuide('links.example.com')
+    await fireEvent.update(screen.getByRole('textbox', { name: 'Domain name' }), 'New.example.com')
+    await next()
+    await choose('Cloudflare')
+    await next()
+    await next()
+    await next()
+    await fireEvent.click(screen.getByRole('button', { name: 'Add domain' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    return sent
+  }
+
+  it('adds a domain which the account does not have yet, and closes', async () => {
+    expect(await finishWith(201)).toMatchObject([{ name: 'new.example.com' }])
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('stays open when the domain could not be added', async () => {
+    await finishWith(409)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add domain' })).toBeEnabled())
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })

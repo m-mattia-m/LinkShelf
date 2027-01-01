@@ -15,7 +15,7 @@ See the plans and pricing at [account.linkshelf.cloud](https://account.linkshelf
 your account there. You can sign in with your email and password, or with GitHub or Google.
 
 Once you are signed in, continue with the [usage guide](/docs/usage/getting-started) to build and share
-your first shelf.
+your first shelf. To share it under your own domain, see [Custom domains](/docs/cloud/custom-domains).
 
 ## Verify your email
 
