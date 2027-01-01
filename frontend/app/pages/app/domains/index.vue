@@ -18,6 +18,11 @@ const websiteSettings = useState('settings') as unknown as Ref<SettingPageBody |
 const origin = useRequestURL().origin
 const loading = ref(true)
 
+// On LinkShelf Cloud the user only sets the DNS, which has a page of its own.
+const docs = isCloudSite(useRuntimeConfig().public.siteUrl)
+  ? { add: '/docs/cloud/custom-domains#_1-add-the-domain', dns: '/docs/cloud/custom-domains#_2-set-the-dns-records' }
+  : { add: '/docs/self-hosting/custom-domains#add-a-custom-domain', dns: '/docs/self-hosting/custom-domains#configure-the-dns' }
+
 onMounted(async () => {
   try {
     await Promise.all([ensureUser(), domainStore.fetch(), shelfStore.fetch()])
@@ -106,7 +111,7 @@ async function confirmDelete() {
     </p>
     <div class="flex flex-wrap gap-x-4 pt-1 pb-4">
       <UButton
-        to="/docs/self-hosting/custom-domains#add-a-custom-domain"
+        :to="docs.add"
         target="_blank"
         variant="link"
         icon="i-lucide-book-open"
@@ -114,7 +119,7 @@ async function confirmDelete() {
         :label="t('app.domain.docs.add')"
       />
       <UButton
-        to="/docs/self-hosting/custom-domains#configure-the-dns"
+        :to="docs.dns"
         target="_blank"
         variant="link"
         icon="i-lucide-network"

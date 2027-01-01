@@ -1,7 +1,7 @@
 import { renderSuspended } from '@nuxt/test-utils/runtime'
 import { fireEvent, screen, waitFor, within } from '@testing-library/vue'
 import { HttpResponse, http } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../../../test/mocks/server'
 import { buildUser } from '../../../../test/mocks/factories'
 import { useDomainStore } from '~/stores/domain'
@@ -30,6 +30,10 @@ beforeEach(() => {
   )
 })
 
+afterEach(() => {
+  useRuntimeConfig().public.siteUrl = ''
+})
+
 async function card(name: string) {
   const heading = await screen.findByRole('heading', { name })
   return within(heading.closest('[data-testid="domain-card"]') as HTMLElement)
@@ -55,6 +59,16 @@ describe('domains page', () => {
       expect(link).toHaveAttribute('href', `/docs/self-hosting/custom-domains#${anchor}`)
       expect(link).toHaveAttribute('target', '_blank')
     }
+  })
+
+  it('links to the Cloud docs on LinkShelf Cloud', async () => {
+    useRuntimeConfig().public.siteUrl = 'https://linkshelf.cloud'
+    await renderSuspended(DomainsPage)
+
+    expect(screen.getByRole('link', { name: 'How to add a custom domain' }))
+      .toHaveAttribute('href', '/docs/cloud/custom-domains#_1-add-the-domain')
+    expect(screen.getByRole('link', { name: 'How to configure the DNS' }))
+      .toHaveAttribute('href', '/docs/cloud/custom-domains#_2-set-the-dns-records')
   })
 
   it('only lets an unused domain be deleted', async () => {
