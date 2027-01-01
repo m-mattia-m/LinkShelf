@@ -56,7 +56,10 @@ describe('app profile page', () => {
     await waitFor(() => {
       expect(putBody).toEqual({ email: 'jane@example.com', username: 'user-1', first_name: 'Janet', last_name: 'Doe', role: undefined })
     })
-    expect(useAuthStore().user?.firstName).toBe('Janet')
+    // The store updates only once the response arrives.
+    await waitFor(() => {
+      expect(useAuthStore().user?.firstName).toBe('Janet')
+    })
   })
 
   it('shows a validation error for a blank required field without saving', async () => {
